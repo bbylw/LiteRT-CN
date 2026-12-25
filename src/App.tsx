@@ -22,13 +22,13 @@ export const App: React.FC = () => (
       <main id="main">
         <Hero />
         <Features />
-        <ExplodedStack />
         <Pipeline />
         <QuantizationLab />
-        <Builder />
         <Benchmarks />
+        <Builder />
         <SdkWorkbench />
         <HardwareMatrix />
+        <ExplodedStack />
         <Adventures />
         <CliSimulator />
       </main>

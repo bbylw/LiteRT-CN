@@ -2,84 +2,84 @@
    Paths, CLI terminal, footer
    ========================================================================== */
 
-.paths {
+.routes {
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+}
+
+.route {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  gap: var(--s-4);
+  align-items: baseline;
+  padding: 15px 4px;
+  transition: background var(--dur-2) linear;
 }
 
-.path {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
+.route + .route {
+  border-top: 1px solid var(--line);
+}
+
+.route:hover {
   background: var(--surface);
-  transition: border-color var(--dur-2) linear, transform var(--dur-2) var(--ease);
 }
 
-.path:hover {
-  border-color: var(--line-2);
-  transform: translateY(-2px);
-}
-
-.path__top {
+.route__id {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: var(--s-2);
+  min-width: 0;
 }
 
-.path__icon {
+.route__icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-sm);
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-xs);
   border: 1px solid var(--line);
-  background: var(--surface-2);
-  color: var(--ink-2);
+  color: var(--ink-3);
   flex: none;
 }
 
-.path__tag {
+.route:hover .route__icon {
+  color: var(--accent);
+  border-color: var(--accent-line);
+}
+
+.route__tag {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.6rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.path__title {
-  font-size: 1rem;
+.route__title {
+  font-size: 0.98rem;
   font-weight: 650;
   letter-spacing: -0.012em;
-  line-height: 1.4;
 }
 
-.path__text {
+.route__text {
+  margin-top: 4px;
   font-size: var(--t-xs);
   color: var(--ink-2);
-  flex: 1;
+  max-width: 72ch;
 }
 
-.path__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
+.route__link {
   font-size: var(--t-xs);
   font-weight: 600;
   color: var(--accent);
+  white-space: nowrap;
 }
 
-.path__link svg {
-  transition: transform var(--dur-2) var(--ease);
-}
-
-.path:hover .path__link svg {
-  transform: translate(2px, -2px);
+.route__link:hover {
+  text-decoration: underline;
 }
 
 /* ---------- CLI terminal ---------- */
@@ -279,8 +279,12 @@
 }
 
 @media (max-width: 980px) {
-  .paths {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .route {
+    grid-template-columns: 118px minmax(0, 1fr);
+    row-gap: var(--s-2);
+  }
+  .route__link {
+    grid-column: 2;
   }
   .footer__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -291,8 +295,14 @@
 }
 
 @media (max-width: 620px) {
-  .paths {
+  .route {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--s-1);
+    padding: 14px 2px;
+  }
+  .route__link {
+    grid-column: 1;
+    margin-top: var(--s-1);
   }
   .footer__grid {
     grid-template-columns: minmax(0, 1fr);

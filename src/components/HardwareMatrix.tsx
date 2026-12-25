@@ -28,7 +28,7 @@ export const HardwareMatrix: React.FC = () => {
       <div className="container">
         <Reveal>
           <SectionHead
-            index="08"
+            index="07"
             eyebrow="硬件与发布"
             title={
               <span id="hw-title">

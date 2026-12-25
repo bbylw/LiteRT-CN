@@ -36,7 +36,7 @@ export const QuantizationLab: React.FC = () => {
       <div className="container">
         <Reveal>
           <SectionHead
-            index="04"
+            index="03"
             eyebrow="量化实验台"
             title={
               <span id="quant-title">

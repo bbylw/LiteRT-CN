@@ -4,18 +4,18 @@ import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
 const primaryLinks = [
-  { id: 'capabilities', label: '能力' },
-  { id: 'stack', label: '架构' },
+  { id: 'capabilities', label: '原理' },
   { id: 'pipeline', label: '流水线' },
   { id: 'quantize', label: '量化' },
-  { id: 'convert', label: '转换' },
   { id: 'benchmarks', label: '基准' },
+  { id: 'convert', label: '转换' },
   { id: 'sdk', label: 'SDK' }
 ];
 
 const allLinks = [
   ...primaryLinks,
   { id: 'hardware', label: '硬件' },
+  { id: 'stack', label: '架构' },
   { id: 'paths', label: '路径' },
   { id: 'cli', label: 'CLI' }
 ];

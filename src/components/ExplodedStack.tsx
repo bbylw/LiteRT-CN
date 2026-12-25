@@ -82,7 +82,7 @@ export const ExplodedStack: React.FC = () => {
       <div className="container">
         <Reveal>
           <SectionHead
-            index="02"
+            index="08"
             eyebrow="分层架构"
             title={
               <span id="stack-title">

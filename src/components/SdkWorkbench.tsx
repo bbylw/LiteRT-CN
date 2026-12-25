@@ -16,7 +16,7 @@ export const SdkWorkbench: React.FC = () => {
       <div className="container">
         <Reveal>
           <SectionHead
-            index="07"
+            index="06"
             eyebrow="多语言绑定"
             title={
               <span id="sdk-title">

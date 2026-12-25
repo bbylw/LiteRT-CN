@@ -1,17 +1,128 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Activity,
-  Check,
-  Copy,
-  Play,
-  RotateCcw,
-  ShieldCheck,
-  Terminal
-} from 'lucide-react';
-import { scenarios } from '../data/portal';
+import React, { useMemo, useState } from 'react';
+import { Check, Copy, Play, Terminal } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
 const INSTALL_CMD = 'uv pip install litert-cli-nightly';
+
+interface Stage {
+  idx: string;
+  label: string;
+  value: string;
+  meta: string;
+}
+
+interface Target {
+  id: string;
+  label: string;
+  sub: string;
+  stages: [Stage, Stage, Stage];
+  metrics: { label: string; value: string }[];
+  command: string;
+}
+
+const targets: Target[] = [
+  {
+    id: 'phone',
+    label: 'Android 手机',
+    sub: 'Qualcomm NPU',
+    stages: [
+      {
+        idx: '01',
+        label: '模型文件',
+        value: 'gemma-4-E2B-it.safetensors',
+        meta: '5.20 GB · Hugging Face 权重'
+      },
+      {
+        idx: '02',
+        label: '编译',
+        value: 'gemma-4-E2B_Qualcomm_SM8750.tflite',
+        meta: 'dynamic_wi8_afp32 · 0.66 GB · AOT 到 sm8750'
+      },
+      {
+        idx: '03',
+        label: '设备',
+        value: 'Samsung S26 Ultra · SM8750',
+        meta: 'LiteRT-LM 0.21 · npu + gpu + cpu 回退'
+      }
+    ],
+    metrics: [
+      { label: 'prefill', value: '3808 tk/s' },
+      { label: 'decode', value: '52 tk/s' },
+      { label: 'TTFT', value: '0.30 s' }
+    ],
+    command: `litert convert google/gemma-4-E2B-it \\
+  --quantize dynamic_wi8_afp32 --output out/gemma4
+litert compile out/gemma4/gemma4.tflite --target sm8750
+litert run gemma4_Qualcomm_SM8750.tflite --android --npu --cpu`
+  },
+  {
+    id: 'laptop',
+    label: '笔记本',
+    sub: 'ML Drift GPU',
+    stages: [
+      {
+        idx: '01',
+        label: '模型文件',
+        value: 'gemma-4-E2B-it.safetensors',
+        meta: '5.20 GB · Hugging Face 权重'
+      },
+      {
+        idx: '02',
+        label: '编译',
+        value: 'gemma-4-E2B-it.litertlm',
+        meta: 'dynamic_wi8_afp32 · 0.66 GB · 不绑定 SoC'
+      },
+      {
+        idx: '03',
+        label: '设备',
+        value: 'MacBook Pro M4 · Metal GPU',
+        meta: 'ML Drift · 显存缓冲直接复用'
+      }
+    ],
+    metrics: [
+      { label: 'prefill', value: '7835 tk/s' },
+      { label: 'decode', value: '160 tk/s' },
+      { label: 'TTFT', value: '0.10 s' }
+    ],
+    command: `litert convert google/gemma-4-E2B-it \\
+  --quantize dynamic_wi8_afp32 --output out/gemma4
+litert run out/gemma4/gemma4.litertlm --desktop --gpu`
+  },
+  {
+    id: 'browser',
+    label: '浏览器',
+    sub: 'WebGPU · WASM',
+    stages: [
+      {
+        idx: '01',
+        label: '模型文件',
+        value: 'blaze_face.tflite',
+        meta: '1.24 MB · 视觉模型'
+      },
+      {
+        idx: '02',
+        label: '编译',
+        value: 'loadAndCompile()',
+        meta: 'WebGPU 优先 · 不支持时回退 WASM'
+      },
+      {
+        idx: '03',
+        label: '设备',
+        value: 'Chrome · WebGPU',
+        meta: '帧数据留在本地显存 · 页面零外部请求'
+      }
+    ],
+    metrics: [
+      { label: '出网请求', value: '0 次' },
+      { label: '后端', value: 'WebGPU' },
+      { label: '回退', value: 'WASM' }
+    ],
+    command: `npm install @litertjs/core
+await loadAndCompile('/models/blaze_face.tflite', {
+  accelerator: 'webgpu'
+});`
+  }
+];
 
 const specs = [
   { k: '运行时版本', v: 'v2.5.0', s: '2026-12-16 发布' },
@@ -21,88 +132,45 @@ const specs = [
 ];
 
 export const Hero: React.FC = () => {
-  const [activeId, setActiveId] = useState(scenarios[0].id);
-  const [typed, setTyped] = useState('');
-  const [streaming, setStreaming] = useState(true);
-  const [copied, setCopied] = useState(false);
-  const [runId, setRunId] = useState(0);
+  const [activeId, setActiveId] = useState(targets[0].id);
+  const [copied, setCopied] = useState<string | null>(null);
   const { showToast } = useToast();
-  const logRef = useRef<HTMLPreElement | null>(null);
 
-  const scenario = useMemo(
-    () => scenarios.find((item) => item.id === activeId) ?? scenarios[0],
+  const target = useMemo(
+    () => targets.find((item) => item.id === activeId) ?? targets[0],
     [activeId]
   );
 
-  useEffect(() => {
-    const text = scenario.log;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (reduced) {
-      setTyped(text);
-      setStreaming(false);
-      return;
-    }
-
-    setTyped('');
-    setStreaming(true);
-    const step = Math.max(3, Math.ceil(text.length / 150));
-    let index = 0;
-
-    const timer = window.setInterval(() => {
-      index = Math.min(text.length, index + step);
-      setTyped(text.slice(0, index));
-      if (index >= text.length) {
-        window.clearInterval(timer);
-        setStreaming(false);
-      }
-    }, 16);
-
-    return () => window.clearInterval(timer);
-  }, [scenario, runId]);
-
-  useEffect(() => {
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [typed]);
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(INSTALL_CMD).then(() => {
-      setCopied(true);
-      showToast('安装命令已复制');
-      window.setTimeout(() => setCopied(false), 1800);
+  const copy = (text: string, key: string, message: string) => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(key);
+      showToast(message);
+      window.setTimeout(() => setCopied(null), 1800);
     });
   };
-
-  const renderLog = (text: string) =>
-    text.split('\n').map((line, index) => (
-      <React.Fragment key={index}>
-        {line.startsWith('$') ? <span className="log-cmd">{line}</span> : line}
-        {'\n'}
-      </React.Fragment>
-    ));
 
   return (
     <section className="hero" id="top" aria-labelledby="hero-title">
       <div className="container">
-        <div className="hero__grid">
-          <div>
-            <span className="hero__badge">
-              <span className="beacon" aria-hidden="true" />
-              LiteRT 运行时 <b>v2.5.0</b> · LiteRT-LM <b>0.21</b>
-            </span>
+        <div className="hero__intro">
+          <span className="hero__badge">
+            <span className="beacon" aria-hidden="true" />
+            LiteRT 运行时 <b>v2.5.0</b> · LiteRT-LM <b>0.21</b>
+          </span>
 
-            <h1 className="hero__title" id="hero-title">
-              把生成式 AI 装进设备，
-              <br />
-              <em>而不是云端</em>
-            </h1>
+          <h1 className="hero__title" id="hero-title">
+            把生成式 AI 装进设备，
+            <br />
+            <em>而不是云端</em>
+          </h1>
 
-            <p className="hero__lead">
-              LiteRT 延续 TensorFlow Lite 的工程积累，用 <strong>Compiled Model API</strong> 把
-              CPU、GPU、NPU 的调度收敛成一条路径；配合 LiteRT-LM、LiteRT CLI 与 LiteRT.js，
-              模型从权重文件一路走到设备芯片，全程留在端侧。
-            </p>
+          <p className="hero__lead">
+            权重文件进来，编译产物出去。LiteRT 用 <strong>Compiled Model API</strong> 把
+            CPU、GPU、NPU 的调度收敛成一条路径，再由 LiteRT-LM、LiteRT CLI 与 LiteRT.js
+            把同一份模型送到手机、笔记本和浏览器。
+          </p>
 
+          <div className="hero__row">
             <div className="hero__install">
               <code className="hero__install-cmd">
                 <span className="prompt">$</span>
@@ -113,11 +181,11 @@ export const Hero: React.FC = () => {
               <button
                 type="button"
                 className="hero__install-copy"
-                onClick={handleCopy}
+                onClick={() => copy(INSTALL_CMD, 'install', '安装命令已复制')}
                 aria-label="复制安装命令"
               >
-                {copied ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} />}
-                <span>{copied ? '已复制' : '复制'}</span>
+                {copied === 'install' ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} />}
+                <span>{copied === 'install' ? '已复制' : '复制'}</span>
               </button>
             </div>
 
@@ -131,85 +199,76 @@ export const Hero: React.FC = () => {
                 打开命令行终端
               </a>
             </div>
-
-            <div className="hero__note">
-              <span>
-                <ShieldCheck size={13} /> 页面运行时零外部请求
-              </span>
-              <span>
-                <Check size={13} /> 统一 CPU / GPU / NPU 调度
-              </span>
-              <span>
-                <Check size={13} /> 5 种语言绑定，一套模型
-              </span>
-            </div>
           </div>
+        </div>
 
-          <div className="panel panel--ticks screen instrument">
-            <div className="instrument__head">
-              <span className="instrument__title">
-                <Activity size={14} />
-                运行时推演
-              </span>
-              <span className="instrument__status">
-                <span className="dot" aria-hidden="true" />
-                {streaming ? 'STREAMING' : 'READY'}
-              </span>
+        <div className="chain screen" role="group" aria-label="从模型文件到设备的编译链路">
+          <div className="chain__head">
+            <div>
+              <span className="chain__eyebrow">同一条链路 · 三种落点</span>
+              <p className="chain__lede">
+                选一个目标，看这份权重被压到多大、落到哪颗芯片、跑出多少吞吐。
+              </p>
             </div>
 
-            <div className="instrument__tabs" role="tablist" aria-label="推演场景">
-              {scenarios.map((item) => (
+            <div className="chain__targets" role="radiogroup" aria-label="目标设备">
+              {targets.map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  role="tab"
-                  data-id={item.id}
-                  aria-selected={item.id === activeId}
-                  className="instrument__tab"
+                  role="radio"
+                  aria-checked={item.id === activeId}
+                  className="target"
                   data-active={item.id === activeId}
                   onClick={() => setActiveId(item.id)}
                 >
-                  {item.tab}
+                  <span className="target__label">{item.label}</span>
+                  <span className="target__sub">{item.sub}</span>
                 </button>
               ))}
             </div>
+          </div>
 
-            <div className="instrument__meta">
-              <span>{scenario.device}</span>
-              <span aria-hidden="true">·</span>
-              <span>{scenario.model}</span>
-            </div>
-
-            <div className="instrument__metrics">
-              {scenario.metrics.map((metric) => (
-                <div key={metric.label} className="metric">
-                  <div className="metric__label">{metric.label}</div>
-                  <div className="metric__value" data-tone={metric.tone}>
-                    {metric.value}
-                    {metric.unit ? <small>{metric.unit}</small> : null}
+          <div className="chain__body">
+            <span className="chain__rail" aria-hidden="true" />
+            <ol className="chain__track">
+              {target.stages.map((stage, index) => (
+                <li
+                  key={stage.idx}
+                  className="node"
+                  data-current={index === target.stages.length - 1}
+                >
+                  <div className="node__head">
+                    <span className="node__idx">{stage.idx}</span>
+                    <span className="node__label">{stage.label}</span>
                   </div>
-                </div>
+                  <div className="node__value">{stage.value}</div>
+                  <div className="node__meta">{stage.meta}</div>
+                  {index === target.stages.length - 1 ? (
+                    <div className="node__metrics">
+                      {target.metrics.map((metric) => (
+                        <span key={metric.label} className="node__metric">
+                          <span>{metric.label}</span>
+                          <b>{metric.value}</b>
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                </li>
               ))}
-            </div>
+            </ol>
+          </div>
 
-            <pre className="instrument__log" ref={logRef} aria-live="off">
-              {renderLog(typed)}
-              {streaming ? <span className="caret" aria-hidden="true" /> : null}
-            </pre>
-
-            <div className="instrument__foot">
-              <span className="instrument__foot-note">
-                数据来自 LiteRT / LiteRT-LM 公开基准
-              </span>
-              <button
-                type="button"
-                className="replay"
-                onClick={() => setRunId((id) => id + 1)}
-              >
-                <RotateCcw size={12} />
-                重放
-              </button>
-            </div>
+          <div className="chain__foot">
+            <pre className="chain__cmd">{target.command}</pre>
+            <button
+              type="button"
+              className="chain__copy"
+              onClick={() => copy(target.command, 'cmd', '命令已复制')}
+            >
+              {copied === 'cmd' ? <Check size={12} strokeWidth={2.5} /> : <Copy size={12} />}
+              {copied === 'cmd' ? '已复制' : '复制命令'}
+            </button>
           </div>
         </div>
 

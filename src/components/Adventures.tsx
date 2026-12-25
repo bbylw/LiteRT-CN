@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-  ArrowUpRight,
-  Box,
-  Cpu,
-  GitBranch,
-  MessageSquare,
-  Play,
-  Terminal
-} from 'lucide-react';
+import { Box, Cpu, GitBranch, MessageSquare, Play, Terminal } from 'lucide-react';
 import { paths } from '../data/portal';
 import { SectionHead } from './ui/SectionHead';
 import { Reveal } from './ui/Reveal';
@@ -15,17 +7,17 @@ import { Reveal } from './ui/Reveal';
 const icon = (name: string) => {
   switch (name) {
     case 'migrate':
-      return <GitBranch size={15} />;
+      return <GitBranch size={14} />;
     case 'sample':
-      return <Play size={15} />;
+      return <Play size={14} />;
     case 'convert':
-      return <Box size={15} />;
+      return <Box size={14} />;
     case 'llm':
-      return <MessageSquare size={15} />;
+      return <MessageSquare size={14} />;
     case 'agent':
-      return <Terminal size={15} />;
+      return <Terminal size={14} />;
     default:
-      return <Cpu size={15} />;
+      return <Cpu size={14} />;
   }
 };
 
@@ -47,23 +39,24 @@ export const Adventures: React.FC = () => (
       </Reveal>
 
       <Reveal delay={60}>
-        <div className="paths">
+        <div className="routes">
           {paths.map((path) => (
-            <article key={path.title} className="path">
-              <div className="path__top">
-                <span className="path__icon">{icon(path.icon)}</span>
-                <span className="path__tag">{path.tag}</span>
+            <article key={path.title} className="route">
+              <div className="route__id">
+                <span className="route__icon">{icon(path.icon)}</span>
+                <span className="route__tag">{path.tag}</span>
               </div>
-              <h3 className="path__title">{path.title}</h3>
-              <p className="path__text">{path.desc}</p>
+              <div className="route__body">
+                <h3 className="route__title">{path.title}</h3>
+                <p className="route__text">{path.desc}</p>
+              </div>
               <a
                 href={path.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="path__link"
+                className="route__link"
               >
                 {path.link}
-                <ArrowUpRight size={13} aria-hidden="true" />
               </a>
             </article>
           ))}

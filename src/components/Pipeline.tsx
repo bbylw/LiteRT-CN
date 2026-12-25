@@ -16,7 +16,7 @@ export const Pipeline: React.FC = () => {
       <div className="container">
         <Reveal>
           <SectionHead
-            index="03"
+            index="02"
             eyebrow="端到端流水线"
             title={
               <span id="pipeline-title">

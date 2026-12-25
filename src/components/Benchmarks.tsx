@@ -50,7 +50,7 @@ export const Benchmarks: React.FC = () => {
       <div className="container">
         <Reveal>
           <SectionHead
-            index="06"
+            index="04"
             eyebrow="实测基准"
             title={
               <span id="bench-title">
