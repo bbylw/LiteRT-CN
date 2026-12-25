@@ -1,83 +1,145 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Cpu } from 'lucide-react';
-import { hardwareMatrix, buildMatrix } from '../data/portalData';
+import { hardwareMatrix, releaseMatrix } from '../data/portal';
+import { SectionHead } from './ui/SectionHead';
+import { Reveal } from './ui/Reveal';
+import { useTablist } from '../lib/useTablist';
+
+type Scope = 'all' | 'mobile' | 'desktop' | 'web';
+
+const scopes: { id: Scope; label: string }[] = [
+  { id: 'all', label: '全部' },
+  { id: 'mobile', label: '移动' },
+  { id: 'desktop', label: '桌面' },
+  { id: 'web', label: 'Web' }
+];
 
 export const HardwareMatrix: React.FC = () => {
+  const [scope, setScope] = useState<Scope>('all');
+  const { ref, onKeyDown } = useTablist<string>((id) => setScope(id as Scope));
+
+  const rows = useMemo(
+    () => (scope === 'all' ? hardwareMatrix : hardwareMatrix.filter((row) => row.scope === scope)),
+    [scope]
+  );
+
   return (
-    <section id="matrix" aria-label="芯片生态与构建状态">
+    <section id="hardware" className="sec" aria-labelledby="hw-title">
       <div className="container">
-        <div className="section-header-block">
-          <div className="section-tag">
-            <Cpu size={14} style={{ marginRight: 4 }} />
-            芯片生态与构建状态
+        <Reveal>
+          <SectionHead
+            index="08"
+            eyebrow="硬件与发布"
+            title={
+              <span id="hw-title">
+                一张接口，
+                <span className="alt">接通九家厂商的加速器</span>
+              </span>
+            }
+            lead="驱动差异收敛在厂商后端里；发布侧同时维护 nightly 构建、持续集成与 Android 稳定版。"
+          />
+        </Reveal>
+
+        <Reveal delay={60}>
+          <div className="matrix">
+            <div className="matrix__head">
+              <span className="matrix__title">
+                <Cpu size={14} />
+                加速器支持矩阵
+                <span>{rows.length} 项</span>
+              </span>
+              <div className="bench__tabs" role="tablist" aria-label="平台筛选" ref={ref} onKeyDown={onKeyDown}>
+                {scopes.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    data-id={item.id}
+                    aria-selected={scope === item.id}
+                    className="tab"
+                    data-active={scope === item.id}
+                    onClick={() => setScope(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="matrix__scroll" tabIndex={0} role="region" aria-label="加速器支持矩阵表格">
+              <table className="mtable">
+                <thead>
+                  <tr>
+                    <th scope="col">厂商 / 设备</th>
+                    <th scope="col">后端</th>
+                    <th scope="col">平台</th>
+                    <th scope="col">推荐精度</th>
+                    <th scope="col">状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={`${row.vendor}-${row.backend}`}>
+                      <td>{row.vendor}</td>
+                      <td>
+                        <code>{row.backend}</code>
+                      </td>
+                      <td>{row.platforms}</td>
+                      <td>
+                        <code>{row.precision}</code>
+                      </td>
+                      <td>
+                        <span className="state" data-kind={row.statusKind}>
+                          {row.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <h2 className="section-title">全平台芯片厂商深度支持与持续集成</h2>
-          <p className="section-description">
-            LiteRT 统一接口直达底层硬件加速器，并提供持续严格的自动化构建矩阵。
-          </p>
-        </div>
 
-        {/* Hardware Table */}
-        <div className="clean-table-card" role="region" aria-label="芯片厂商生态支持矩阵" tabIndex={0}>
-          <table className="matrix-table">
-            <thead>
-              <tr>
-                <th scope="col">硬件架构 / 芯片厂商</th>
-                <th scope="col">底层驱动与加速引擎</th>
-                <th scope="col">推荐量化精度</th>
-                <th scope="col">适配平台</th>
-                <th scope="col">生态状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              {hardwareMatrix.map((row, idx) => (
-                <tr key={idx}>
-                  <td><strong>{row.vendor}</strong></td>
-                  <td>{row.driver}</td>
-                  <td>{row.precision}</td>
-                  <td>{row.platform}</td>
-                  <td>
-                    <span className={`status-badge ${row.statusType}`}>
-                      {row.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Build Table */}
-        <div className="clean-table-card" role="region" aria-label="持续集成与构建发布矩阵" tabIndex={0}>
-          <table className="matrix-table">
-            <thead>
-              <tr>
-                <th scope="col">构建类别</th>
-                <th scope="col">目标操作系统与平台架构</th>
-                <th scope="col">分发形式</th>
-                <th scope="col">发布周期</th>
-                <th scope="col">CI 状态</th>
-              </tr>
-            </thead>
-            <tbody>
-              {buildMatrix.map((row, idx) => (
-                <tr key={idx}>
-                  <td><strong>{row.category}</strong></td>
-                  <td>{row.platform}</td>
-                  <td>{row.distribution}</td>
-                  <td>{row.cycle}</td>
-                  <td>
-                    <span className="status-badge ok">
-                      {row.ciStatus}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          <div className="matrix">
+            <div className="matrix__head">
+              <span className="matrix__title">
+                发布通道
+                <span>nightly + 6–8 周稳定版</span>
+              </span>
+            </div>
+            <div className="matrix__scroll" tabIndex={0} role="region" aria-label="发布通道表格">
+              <table className="mtable">
+                <thead>
+                  <tr>
+                    <th scope="col">通道</th>
+                    <th scope="col">目标平台</th>
+                    <th scope="col">产物</th>
+                    <th scope="col">节奏</th>
+                    <th scope="col">状态</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {releaseMatrix.map((row) => (
+                    <tr key={row.channel}>
+                      <td>{row.channel}</td>
+                      <td>{row.targets}</td>
+                      <td>
+                        <code>{row.artifact}</code>
+                      </td>
+                      <td>{row.cadence}</td>
+                      <td>
+                        <span className="state" data-kind="ok">
+                          {row.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
 };
-

@@ -1,0 +1,216 @@
+/* ==========================================================================
+   Top navigation
+   ========================================================================== */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  border-bottom: 1px solid transparent;
+  transition: background var(--dur-2) linear, border-color var(--dur-2) linear;
+}
+
+.nav[data-stuck="true"] {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(1.1);
+  border-bottom-color: var(--line);
+}
+
+.nav__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  height: 64px;
+}
+
+.nav__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.brand-name {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.brand-ver {
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  color: var(--ink-3);
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  letter-spacing: 0.02em;
+}
+
+.nav__links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: var(--s-4);
+  min-width: 0;
+}
+
+.nav__link {
+  position: relative;
+  padding: 6px 10px;
+  border-radius: var(--r-xs);
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+  transition: color var(--dur-1) linear, background var(--dur-1) linear;
+}
+
+.nav__link:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.nav__link[data-active="true"] {
+  color: var(--ink);
+}
+
+.nav__link[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.nav__right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: auto;
+  flex: none;
+}
+
+.nav__gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding-inline: 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+  transition: color var(--dur-1) linear, border-color var(--dur-1) linear;
+}
+.nav__gh:hover {
+  color: var(--ink);
+  border-color: var(--line-2);
+}
+
+.nav__menu-btn {
+  display: none;
+}
+
+.nav__progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--accent);
+  width: var(--p, 0%);
+  transition: width 80ms linear;
+}
+
+/* Mobile drawer */
+.drawer {
+  position: fixed;
+  inset: 64px 0 auto 0;
+  z-index: 89;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: var(--s-4) var(--gutter) var(--s-6);
+  transform: translateY(-8px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease),
+    visibility var(--dur-2);
+}
+.drawer[data-open="true"] {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
+
+.drawer__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.drawer__link {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: 11px 6px;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+}
+.drawer__link:hover {
+  color: var(--ink);
+}
+
+.drawer__num {
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  color: var(--ink-3);
+}
+
+.drawer__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+}
+
+@media (max-width: 1080px) {
+  .nav__links {
+    display: none;
+  }
+  .nav__menu-btn {
+    display: inline-grid;
+  }
+}
+
+@media (max-width: 620px) {
+  .brand-ver {
+    display: none;
+  }
+  .nav__gh span {
+    display: none;
+  }
+  .nav__gh {
+    padding-inline: 10px;
+  }
+  .nav__inner {
+    gap: var(--s-3);
+  }
+  .nav__cta span {
+    display: none;
+  }
+  .nav__cta {
+    padding-inline: 12px;
+  }
+}

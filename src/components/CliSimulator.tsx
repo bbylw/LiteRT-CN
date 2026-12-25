@@ -1,123 +1,136 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Terminal, Trash2 } from 'lucide-react';
-import { cliCommands } from '../data/portalData';
+import React, { useEffect, useRef, useState } from 'react';
+import { RotateCcw, SquareTerminal, Trash2 } from 'lucide-react';
+import { cliCommands } from '../data/portal';
+import { SectionHead } from './ui/SectionHead';
+import { Reveal } from './ui/Reveal';
 import { useToast } from '../context/ToastContext';
 
-interface HistoryItem {
+interface Entry {
   id: number;
   cmd: string;
   output: string;
 }
 
+const initialEntry: Entry = {
+  id: 0,
+  cmd: cliCommands[0].cmd,
+  output: cliCommands[0].output
+};
+
 export const CliSimulator: React.FC = () => {
-  const [history, setHistory] = useState<HistoryItem[]>([
-    {
-      id: 1,
-      cmd: cliCommands.help.cmd,
-      output: cliCommands.help.output
-    }
-  ]);
-  const termBodyRef = useRef<HTMLDivElement>(null);
+  const [history, setHistory] = useState<Entry[]>([initialEntry]);
+  const [last, setLast] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const { showToast } = useToast();
 
-  const runCmd = (key: keyof typeof cliCommands) => {
-    const item = cliCommands[key];
-    if (!item) return;
+  useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    if (history.length <= 1) {
+      body.scrollTop = 0;
+      return;
+    }
+    body.scrollTop = body.scrollHeight;
+  }, [history]);
+
+  const run = (id: string) => {
+    const command = cliCommands.find((item) => item.id === id);
+    if (!command) return;
+    setLast(id);
     setHistory((prev) => [
       ...prev,
-      {
-        id: Date.now(),
-        cmd: item.cmd,
-        output: item.output
-      }
+      { id: Date.now(), cmd: command.cmd, output: command.output }
     ]);
   };
 
-  const clearTerm = () => {
+  const clear = () => {
     setHistory([]);
+    setLast(null);
     showToast('终端输出已清空');
   };
 
-  useEffect(() => {
-    if (termBodyRef.current) {
-      termBodyRef.current.scrollTop = termBodyRef.current.scrollHeight;
-    }
-  }, [history]);
-
   return (
-    <section id="cli" aria-label="CLI 命令行模拟器">
+    <section id="cli" className="sec" aria-labelledby="cli-title">
       <div className="container">
-        <div className="section-header-block">
-          <div className="section-tag">
-            <Terminal size={14} style={{ marginRight: 4 }} />
-            命令行实战演练
-          </div>
-          <h2 className="section-title">LiteRT CLI 工具箱交互模拟器</h2>
-          <p className="section-description">
-            体验面向开发者与 AI Agent 设计的极速命令行工作流，一键探查硬件后端与基准数据。
-          </p>
-        </div>
+        <Reveal>
+          <SectionHead
+            index="10"
+            eyebrow="命令行"
+            title={
+              <span id="cli-title">
+                整条链路，
+                <span className="alt">在终端里一次走完</span>
+              </span>
+            }
+            lead="下面是一个可交互的终端：点击任意命令，查看 LiteRT CLI 实际会打印什么。"
+          />
+        </Reveal>
 
-        <div className="cli-terminal-card">
-          <div className="cli-terminal-head">
-            <div className="traffic-dots">
-              <div className="traffic-dot dot-1"></div>
-              <div className="traffic-dot dot-2"></div>
-              <div className="traffic-dot dot-3"></div>
+        <Reveal delay={60}>
+          <div className="screen term">
+            <div className="term__head">
+              <span className="term__label">
+                <SquareTerminal size={13} />
+                litert · zsh
+              </span>
+              <button type="button" className="term__clear" onClick={clear} aria-label="清空终端输出">
+                <Trash2 size={11} />
+                清空
+              </button>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>
-              <Terminal size={14} />
-              <span>litert-agentic-terminal ~ bash</span>
+
+            <div className="term__actions" role="toolbar" aria-label="命令快捷执行">
+              {cliCommands.map((command) => (
+                <button
+                  key={command.id}
+                  type="button"
+                  className="term__chip"
+                  data-active={last === command.id}
+                  onClick={() => run(command.id)}
+                >
+                  {command.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="term__chip"
+                onClick={() => {
+                  setHistory([initialEntry]);
+                  setLast(cliCommands[0].id);
+                }}
+              >
+                <RotateCcw size={10} style={{ marginRight: 4, verticalAlign: '-1px' }} />
+                重置
+              </button>
             </div>
-            <button
-              onClick={clearTerm}
-              className="btn-code-copy-flat"
-              aria-label="清空终端输出"
-              title="清空终端"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+
+            <div
+              className="term__body"
+              ref={bodyRef}
+              role="log"
+              aria-label="终端输出"
+              aria-live="polite"
+              tabIndex={0}
             >
-              <Trash2 size={12} />
-              <span>清空</span>
-            </button>
-          </div>
-
-          <div className="cli-actions-row" role="toolbar" aria-label="CLI 快捷指令工具栏">
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', alignSelf: 'center', marginRight: 4 }}>快捷执行:</span>
-            <button className="term-action-btn" onClick={() => runCmd('help')}>
-              $ litert --help
-            </button>
-            <button className="term-action-btn" onClick={() => runCmd('convert')}>
-              $ litert convert (PyTorch -&gt; NPU)
-            </button>
-            <button className="term-action-btn" onClick={() => runCmd('benchmark')}>
-              $ litert benchmark (Hexagon NPU)
-            </button>
-            <button className="term-action-btn" onClick={() => runCmd('devices')}>
-              $ litert devices (异构探查)
-            </button>
-          </div>
-
-          <div className="cli-terminal-body" ref={termBodyRef} tabIndex={0} aria-label="终端输出历史" role="log">
-            {history.length === 0 ? (
-              <div style={{ color: '#64748b', fontStyle: 'italic' }}>
-                终端已清空。点击上方命令按钮即可运行交互。
-              </div>
-            ) : (
-              history.map((item) => (
-                <div key={item.id} style={{ marginBottom: '14px' }}>
-                  <div style={{ color: '#93c5fd', fontFamily: 'var(--font-mono)', fontSize: '0.82rem', marginBottom: '4px' }}>
-                    $ {item.cmd}
+              {history.length === 0 ? (
+                <div className="term__empty">终端已清空，点击上方命令继续。</div>
+              ) : (
+                history.map((entry) => (
+                  <div key={entry.id} className="term__entry">
+                    <div className="term__cmd">$ {entry.cmd}</div>
+                    <pre className="term__out">{entry.output}</pre>
                   </div>
-                  <pre style={{ color: '#cbd5e1', fontFamily: 'var(--font-mono)', fontSize: '0.8rem', margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
-                    {item.output}
-                  </pre>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </div>
+
+            <div className="term__foot">
+              <span>litert-cli-nightly · Python 3.11+</span>
+              <span style={{ marginLeft: 'auto' }}>输出为演示数据</span>
+            </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );
 };
-

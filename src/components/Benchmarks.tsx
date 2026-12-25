@@ -1,111 +1,206 @@
-import React, { useState, useEffect } from 'react';
-import { Gauge, Play, RotateCcw, Zap } from 'lucide-react';
-import { benchmarkData } from '../data/portalData';
-import { useToast } from '../context/ToastContext';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Gauge, Info, Play, RotateCcw } from 'lucide-react';
+import { benchGroups } from '../data/portal';
+import { BenchEntry } from '../types';
+import { SectionHead } from './ui/SectionHead';
+import { Reveal } from './ui/Reveal';
+import { useTablist } from '../lib/useTablist';
+
+interface Group {
+  device: string;
+  os: string;
+  rows: BenchEntry[];
+}
+
+const groupRows = (rows: BenchEntry[]): Group[] => {
+  const map = new Map<string, Group>();
+  for (const row of rows) {
+    const key = `${row.device}__${row.os}`;
+    const existing = map.get(key);
+    if (existing) existing.rows.push(row);
+    else map.set(key, { device: row.device, os: row.os, rows: [row] });
+  }
+  return Array.from(map.values());
+};
+
+const tone = (backend: BenchEntry['backend']) =>
+  backend === 'NPU' ? 'npu' : backend === 'GPU' ? 'gpu' : 'cpu';
 
 export const Benchmarks: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'mobile' | 'pc' | 'web'>('mobile');
+  const [activeId, setActiveId] = useState(benchGroups[0].id);
   const [animated, setAnimated] = useState(false);
-  const [isRacing, setIsRacing] = useState(false);
-  const { showToast } = useToast();
+  const [race, setRace] = useState(0);
+  const { ref, onKeyDown } = useTablist<string>(setActiveId);
 
-  const items = benchmarkData[activeTab] || benchmarkData.mobile;
-
-  const runLiveRace = () => {
-    setAnimated(false);
-    setIsRacing(true);
-    showToast('🚀 正在启动异构硬件算力并发竞速测试...');
-
-    setTimeout(() => {
-      setAnimated(true);
-      setIsRacing(false);
-      showToast('✓ 竞速测试完成：NPU 零拷贝加速比达到 8.8x！');
-    }, 400);
-  };
+  const group = benchGroups.find((item) => item.id === activeId) ?? benchGroups[0];
+  const groups = useMemo(() => groupRows(group.rows), [group]);
+  const max = useMemo(
+    () => Math.max(...group.rows.map((row) => row.prefill), 1),
+    [group]
+  );
 
   useEffect(() => {
     setAnimated(false);
-    const timer = setTimeout(() => {
-      setAnimated(true);
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [activeTab]);
+    const timer = window.setTimeout(() => setAnimated(true), 80);
+    return () => window.clearTimeout(timer);
+  }, [activeId, race]);
 
   return (
-    <section id="benchmarks" aria-label="性能基准评测">
+    <section id="benchmarks" className="sec" aria-labelledby="bench-title">
       <div className="container">
-        <div className="section-header-block">
-          <div className="section-tag">
-            <Gauge size={14} style={{ marginRight: 4 }} />
-            实测性能基准
-          </div>
-          <h2 className="section-title">端侧异构硬件推理延迟与吞吐实测</h2>
-          <p className="section-description">
-            LiteRT 在各大主流芯片架构下的真实推理对比，NPU 相比传统 CPU 带来高达 8.8 倍的提速。
-          </p>
-        </div>
+        <Reveal>
+          <SectionHead
+            index="06"
+            eyebrow="实测基准"
+            title={
+              <span id="bench-title">
+                同一份权重，
+                <span className="alt">换个后端就差一个数量级</span>
+              </span>
+            }
+            lead="Gemma 4 E2B（2.58 GB）在手机、笔记本与边缘设备上的 prefill 与 decode 吞吐，数据取自 LiteRT-LM 公开基准。"
+          />
+        </Reveal>
 
-        <div className="benchmark-card-box">
-          <div className="race-control-header">
-            <div className="benchmark-tab-bar" role="tablist" aria-label="基准硬件平台" style={{ marginBottom: 0 }}>
-              <button
-                role="tab"
-                aria-selected={activeTab === 'mobile'}
-                className={`bench-tab-btn ${activeTab === 'mobile' ? 'active' : ''}`}
-                onClick={() => setActiveTab('mobile')}
+        <Reveal delay={60}>
+          <div className="panel panel--ticks bench">
+            <div className="bench__head">
+              <div
+                className="bench__tabs"
+                role="tablist"
+                aria-label="基准设备分组"
+                ref={ref}
+                onKeyDown={onKeyDown}
               >
-                移动端旗舰芯片 (Snapdragon 8 Gen 3)
-              </button>
+                {benchGroups.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    data-id={item.id}
+                    aria-selected={item.id === activeId}
+                    className="tab"
+                    data-active={item.id === activeId}
+                    onClick={() => setActiveId(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
               <button
-                role="tab"
-                aria-selected={activeTab === 'pc'}
-                className={`bench-tab-btn ${activeTab === 'pc' ? 'active' : ''}`}
-                onClick={() => setActiveTab('pc')}
+                type="button"
+                className="btn btn--ghost"
+                onClick={() => setRace((value) => value + 1)}
+                style={{ height: 34, fontSize: '0.78rem' }}
               >
-                PC 边缘芯片 (Intel Core Ultra)
-              </button>
-              <button
-                role="tab"
-                aria-selected={activeTab === 'web'}
-                className={`bench-tab-btn ${activeTab === 'web' ? 'active' : ''}`}
-                onClick={() => setActiveTab('web')}
-              >
-                现代浏览器客户端 (WebGPU vs WASM)
+                {animated ? <Play size={13} fill="currentColor" /> : <RotateCcw size={13} />}
+                重跑对比
               </button>
             </div>
 
-            <button
-              className="btn-start-race"
-              onClick={runLiveRace}
-              disabled={isRacing}
-            >
-              {isRacing ? <RotateCcw size={16} className="animate-spin" /> : <Play size={16} fill="currentColor" />}
-              <span>{isRacing ? '正在并发压测...' : '启动硬件实时竞速'}</span>
-            </button>
-          </div>
+            <div className="bench__legend">
+              {(['NPU', 'GPU', 'CPU'] as const)
+                .filter((backend) => group.rows.some((row) => row.backend === backend))
+                .map((backend) => (
+                  <span key={backend} className="legend__item">
+                    <span className="legend__swatch" data-tone={tone(backend)} /> {backend}
+                  </span>
+                ))}
+              <span style={{ marginLeft: 'auto' }}>
+                条形长度 = prefill 吞吐（tk/s），组内归一
+              </span>
+            </div>
 
-          <div className="bench-chart-container" id="bench-chart-rows" role="region" aria-label="性能图表数据">
-            {items.map((item, idx) => (
-              <div key={idx} className="race-track-row">
-                <div className="race-head-info">
-                  <div className="race-hw-badge">
-                    <Zap size={14} color="#60a5fa" />
-                    <span>{item.hw}</span>
+            <div className="bench__body">
+              {groups.map((item) => (
+                <div key={`${item.device}-${item.os}`} className="bgroup">
+                  <div className="bgroup__head">
+                    <span className="bgroup__dev">{item.device}</span>
+                    <span className="bgroup__os">{item.os}</span>
                   </div>
-                  <div className="race-metrics">
-                    {item.latency} <span style={{ color: 'var(--accent-emerald)', fontSize: '0.85rem' }}>({item.speedup})</span>
-                  </div>
+                  {item.rows.map((row) => (
+                    <div
+                      key={`${row.device}-${row.backend}`}
+                      className="brow"
+                      data-tone={tone(row.backend)}
+                      title={`${row.device} ${row.backend} · 峰值内存 ${row.memory}`}
+                    >
+                      <span className="brow__k">{row.backend}</span>
+                      <div
+                        className="brow__track"
+                        role="progressbar"
+                        aria-label={`${row.device} ${row.backend} prefill`}
+                        aria-valuenow={row.prefill}
+                        aria-valuemin={0}
+                        aria-valuemax={max}
+                      >
+                        <span
+                          className="brow__fill"
+                          style={{ width: animated ? `${(row.prefill / max) * 100}%` : '0%' }}
+                        />
+                      </div>
+                      <span className="brow__v">
+                        {row.prefill.toLocaleString('en-US')}
+                        <small>tk/s</small>
+                      </span>
+                      <span className="brow__sub">
+                        decode {row.decode} · TTFT {row.ttft}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-                <div className="race-progress-bar" role="progressbar" aria-valuenow={item.val} aria-valuemin={0} aria-valuemax={100}>
-                  <div
-                    className={`race-progress-fill ${item.fillClass}`}
-                    style={{ width: animated ? `${item.val}%` : '0%' }}
-                  ></div>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <div className="bench__foot">
+              <Info size={13} />
+              <span>
+                prefill 为长上下文预填充吞吐，decode 为逐 token 生成速率，TTFT 为
+                首个 token 的等待时间。Raspberry Pi 5 仅提供 CPU 后端，因此没有 GPU 行。
+              </span>
+            </div>
           </div>
-        </div>
+        </Reveal>
+
+        <Reveal delay={90}>
+          <div
+            className="spec-strip"
+            style={{ marginTop: 28 }}
+            aria-label="基准关键结论"
+          >
+            <div className="spec">
+              <span className="spec__k">
+                <Gauge size={11} />
+                手机 GPU 提升
+              </span>
+              <span className="spec__v">
+                6.8x
+                <small>prefill 对比 CPU</small>
+              </span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">桌面 GPU 提升</span>
+              <span className="spec__v">
+                43x
+                <small>RTX 4090 prefill</small>
+              </span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">TTFT 最短</span>
+              <span className="spec__v">
+                0.10 s
+                <small>桌面 GPU</small>
+              </span>
+            </div>
+            <div className="spec">
+              <span className="spec__k">Edge 端可用</span>
+              <span className="spec__v">
+                8 tk/s
+                <small>Raspberry Pi 5 CPU</small>
+              </span>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </section>
   );

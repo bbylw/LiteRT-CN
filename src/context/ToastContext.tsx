@@ -1,36 +1,36 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
 
 interface ToastContextType {
-  showToast: (msg: string) => void;
+  showToast: (message: string) => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
   const [visible, setVisible] = useState(false);
+  const timer = useRef<number | null>(null);
 
-  const showToast = useCallback((msg: string) => {
-    setMessage(msg);
+  const showToast = useCallback((next: string) => {
+    setMessage(next);
     setVisible(true);
-    setTimeout(() => {
-      setVisible(false);
-    }, 2200);
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setVisible(false), 2000);
   }, []);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className={`toast-msg-box ${visible ? 'show' : ''}`} id="toast-msg-box">
-        <Check size={16} color="#10b981" strokeWidth={2.5} />
+      <div className="toast" role="status" aria-live="polite" data-show={visible}>
+        <Check size={14} strokeWidth={2.5} color="var(--cool)" aria-hidden="true" />
         <span>{message}</span>
       </div>
     </ToastContext.Provider>
   );
 };
 
-export const useToast = () => {
+export const useToast = (): ToastContextType => {
   const context = useContext(ToastContext);
   if (!context) throw new Error('useToast must be used within ToastProvider');
   return context;

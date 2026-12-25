@@ -1,71 +1,101 @@
 export type Theme = 'dark' | 'light';
 
-export interface TelemetryMetric {
-  latency: string;
-  latencyUnit: string;
-  memory: string;
-  memoryUnit: string;
-  speedup: string;
-  speedupUnit: string;
-  code: string;
+export type CodeLang = 'shell' | 'python' | 'cpp' | 'kotlin' | 'swift' | 'js' | 'text';
+
+export interface Metric {
+  label: string;
+  value: string;
+  unit?: string;
+  tone?: 'accent' | 'cool';
+}
+
+export interface Scenario {
+  id: string;
+  tab: string;
+  model: string;
+  device: string;
+  metrics: Metric[];
+  log: string;
 }
 
 export interface PipelineStep {
   id: string;
-  stepNum: string;
+  index: string;
   title: string;
   sub: string;
-  detailTitle: string;
-  desc: string;
+  detail: string;
   chips: string[];
+  note: string;
   filename: string;
-  codeHtml: string;
-  rawCode: string;
+  code: string;
 }
 
-export interface BenchmarkItem {
-  hw: string;
+export interface Recipe {
+  id: string;
+  name: string;
+  recipe: string;
+  size: string;
+  sizePct: number;
   latency: string;
-  val: number;
-  speedup: string;
-  fillClass: 'fill-npu' | 'fill-gpu' | 'fill-cpu';
+  latencyPct: number;
+  quality: string;
+  qualityPct: number;
+  calibration: string;
+  levels: number;
+  detail: string;
+  command: string;
 }
 
 export interface SdkSnippet {
   id: string;
-  filename: string;
+  file: string;
   language: string;
-  codeHtml: string;
-  rawCode: string;
+  install: string;
+  lang: CodeLang;
+  code: string;
+  note: string;
 }
 
 export interface HardwareRow {
   vendor: string;
-  driver: string;
+  backend: string;
+  platforms: string;
   precision: string;
-  platform: string;
   status: string;
-  statusType: 'ok' | 'dev';
+  statusKind: 'ok' | 'dev' | 'preview';
+  scope: 'mobile' | 'desktop' | 'web';
 }
 
-export interface BuildRow {
-  category: string;
-  platform: string;
-  distribution: string;
-  cycle: string;
-  ciStatus: string;
+export interface ReleaseRow {
+  channel: string;
+  targets: string;
+  artifact: string;
+  cadence: string;
+  status: string;
 }
 
-export interface AdventureItem {
+export interface PathItem {
   title: string;
-  description: string;
+  desc: string;
   tag: string;
-  linkText: string;
-  linkUrl: string;
-  iconName: 'arrow' | 'play' | 'box' | 'message' | 'chip' | 'globe';
+  link: string;
+  url: string;
+  icon: 'migrate' | 'sample' | 'convert' | 'llm' | 'agent' | 'backend';
 }
 
 export interface CliCommand {
+  id: string;
+  label: string;
   cmd: string;
   output: string;
+}
+
+export interface BenchEntry {
+  device: string;
+  os: string;
+  backend: 'NPU' | 'GPU' | 'CPU';
+  prefill: number;
+  decode: number;
+  ttft: string;
+  memory: string;
 }

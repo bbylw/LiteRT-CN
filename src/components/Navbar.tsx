@@ -1,121 +1,193 @@
-import React, { useState, useEffect } from 'react';
-import { Sun, Moon, Menu, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Menu, Moon, Sun, Terminal, X } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
+
+const primaryLinks = [
+  { id: 'capabilities', label: '能力' },
+  { id: 'stack', label: '架构' },
+  { id: 'pipeline', label: '流水线' },
+  { id: 'quantize', label: '量化' },
+  { id: 'convert', label: '转换' },
+  { id: 'benchmarks', label: '基准' },
+  { id: 'sdk', label: 'SDK' }
+];
+
+const allLinks = [
+  ...primaryLinks,
+  { id: 'hardware', label: '硬件' },
+  { id: 'paths', label: '路径' },
+  { id: 'cli', label: 'CLI' }
+];
+
+const Mark: React.FC = () => (
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 2.6 3 7.4l9 4.8 9-4.8-9-4.8Z" />
+    <path d="m3 12.4 9 4.8 9-4.8" />
+    <path d="m3 17.2 9 4.8 9-4.8" />
+  </svg>
+);
+
+const GithubMark: React.FC = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 1.8a10.2 10.2 0 0 0-3.23 19.9c.51.1.7-.22.7-.48v-1.7c-2.85.62-3.45-1.37-3.45-1.37-.47-1.19-1.14-1.5-1.14-1.5-.93-.64.07-.63.07-.63 1.03.07 1.57 1.06 1.57 1.06.92 1.57 2.4 1.12 2.98.85.09-.66.36-1.12.65-1.38-2.28-.26-4.67-1.14-4.67-5.06 0-1.12.4-2.03 1.05-2.75-.11-.26-.46-1.3.1-2.7 0 0 .86-.28 2.8 1.05a9.7 9.7 0 0 1 5.1 0c1.94-1.33 2.8-1.05 2.8-1.05.56 1.4.21 2.44.1 2.7a3.96 3.96 0 0 1 1.05 2.75c0 3.93-2.4 4.79-4.68 5.05.37.32.7.95.7 1.91v2.83c0 .27.18.59.7.49A10.2 10.2 0 0 0 12 1.8Z" />
+  </svg>
+);
 
 export const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const { showToast } = useToast();
-  const [activeSection, setActiveSection] = useState<string>('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [active, setActive] = useState('');
+  const [stuck, setStuck] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
-    const handleScroll = () => {
-      const sections = document.querySelectorAll('section[id]');
-      const scrollPos = window.pageYOffset + 140;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('section[id]'));
 
-      let current = '';
-      sections.forEach((sec) => {
-        const el = sec as HTMLElement;
-        if (scrollPos >= el.offsetTop && scrollPos < el.offsetTop + el.offsetHeight) {
-          current = el.getAttribute('id') || '';
-        }
-      });
-      setActiveSection(current);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) setActive(visible.target.id);
+      },
+      { rootMargin: '-42% 0px -50% 0px', threshold: [0, 0.2, 0.6] }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    const onScroll = () => {
+      setStuck(window.scrollY > 8);
+      const height = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(height > 0 ? Math.min(100, (window.scrollY / height) * 100) : 0);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
 
   const handleToggleTheme = () => {
     toggleTheme();
-    showToast(`已切换至${theme === 'dark' ? '纯净浅色' : '深色极客'}模式`);
+    showToast(theme === 'dark' ? '已切换到浅色模式' : '已切换到深色模式');
   };
 
-  const navLinks = [
-    { href: '#features', label: '核心架构', id: 'features' },
-    { href: '#quantization', label: '量化实验室', id: 'quantization' },
-    { href: '#pipeline', label: '流水线', id: 'pipeline' },
-    { href: '#builder', label: '模型转换', id: 'builder' },
-    { href: '#benchmarks', label: '性能实测', id: 'benchmarks' },
-    { href: '#ide', label: '多语言 SDK', id: 'ide' },
-    { href: '#matrix', label: '硬件生态', id: 'matrix' },
-    { href: '#cli', label: 'CLI 终端', id: 'cli' }
-  ];
-
   return (
-    <header className="nav-header" role="banner">
-      <div className="nav-container">
-        <div className="nav-logo-wrap">
-          <a href="#" className="logo-badge" title="Google AI Edge LiteRT" aria-label="LiteRT 开发者门户首页">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="12 2 2 7 12 12 22 7 12 2" />
-              <polyline points="2 17 12 22 22 17" />
-              <polyline points="2 12 12 17 22 12" />
-            </svg>
+    <>
+      <a className="skip-link" href="#main">
+        跳到正文
+      </a>
+      <header className="nav" data-stuck={stuck}>
+        <div className="container nav__inner">
+          <a href="#top" className="nav__brand" aria-label="LiteRT 开发者门户，返回顶部">
+            <span className="brand-mark">
+              <Mark />
+            </span>
+            <span className="brand-name">LiteRT</span>
+            <span className="brand-ver">v2.5.0</span>
           </a>
-          <a href="#" className="brand-text">LiteRT</a>
-          <span className="brand-pill">v2.x (React+Bun)</span>
-        </div>
 
-        <nav aria-label="主导航菜单">
-          <ul className="nav-links-menu">
-            {navLinks.map((link) => (
-              <li key={link.id}>
-                <a
-                  href={link.href}
-                  className={`nav-link-btn ${activeSection === link.id ? 'active' : ''}`}
-                >
-                  {link.label}
-                </a>
-              </li>
+          <nav className="nav__links" aria-label="主导航">
+            {primaryLinks.map((link) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                className="nav__link"
+                data-active={active === link.id}
+                aria-current={active === link.id ? 'true' : undefined}
+              >
+                {link.label}
+              </a>
             ))}
-          </ul>
+          </nav>
+
+          <div className="nav__right">
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={handleToggleTheme}
+              aria-label={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+              title={theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'}
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+
+            <a
+              href="https://github.com/google-ai-edge/LiteRT"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nav__gh"
+              aria-label="在 GitHub 上查看 LiteRT"
+            >
+              <GithubMark />
+              <span>GitHub</span>
+            </a>
+
+            <a href="#cli" className="btn btn--primary nav__cta" aria-label="上手试用命令行终端">
+              <Terminal size={15} />
+              <span>上手试用</span>
+            </a>
+
+            <button
+              type="button"
+              className="icon-btn nav__menu-btn"
+              onClick={() => setDrawerOpen((open) => !open)}
+              aria-expanded={drawerOpen}
+              aria-controls="nav-drawer"
+              aria-label={drawerOpen ? '关闭菜单' : '打开菜单'}
+            >
+              {drawerOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
+        <div className="nav__progress" style={{ '--p': `${progress}%` } as React.CSSProperties} />
+      </header>
+
+      <div className="drawer" id="nav-drawer" data-open={drawerOpen}>
+        <nav aria-label="全部章节">
+          <div className="drawer__list">
+            {allLinks.map((link, index) => (
+              <a
+                key={link.id}
+                href={`#${link.id}`}
+                className="drawer__link"
+                onClick={() => setDrawerOpen(false)}
+              >
+                <span className="drawer__num">{String(index + 1).padStart(2, '0')}</span>
+                {link.label}
+              </a>
+            ))}
+          </div>
         </nav>
-
-        <div className="nav-controls">
-          <button
-            id="btn-theme-toggle"
-            className="btn-theme-toggle"
-            onClick={handleToggleTheme}
-            aria-label="切换主题"
-            title={theme === 'dark' ? '切换至浅色模式' : '切换至深色模式'}
-          >
-            {theme === 'dark' ? (
-              <Sun size={18} />
-            ) : (
-              <Moon size={18} />
-            )}
+        <div className="drawer__foot">
+          <button type="button" className="btn btn--ghost" onClick={handleToggleTheme}>
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            {theme === 'dark' ? '浅色模式' : '深色模式'}
           </button>
-
           <a
             href="https://github.com/google-ai-edge/LiteRT"
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-nav-gh"
-            aria-label="访问 LiteRT GitHub 开源仓库"
+            className="btn btn--quiet"
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-            </svg>
-            <span>GitHub</span>
+            <GithubMark />
+            GitHub
           </a>
-
-          <a href="#ide" className="btn-nav-cta">快速上手</a>
-
-          {/* Mobile Menu Toggle Button */}
-          <button
-            className="btn-theme-toggle mobile-only-btn"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label="展开菜单"
-            style={{ display: 'none' }}
-          >
-            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
         </div>
       </div>
-    </header>
+    </>
   );
 };
-

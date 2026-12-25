@@ -1,7 +1,16 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import './index.css';
+
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/nav.css';
+import './styles/hero.css';
+import './styles/sections.css';
+import './styles/lab.css';
+import './styles/data.css';
+import './styles/sdk.css';
+import './styles/closing.css';
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>

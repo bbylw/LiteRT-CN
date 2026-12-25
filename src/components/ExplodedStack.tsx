@@ -1,172 +1,151 @@
 import React, { useState } from 'react';
-import { Layers, Cpu, Box, Zap, Sparkles, ChevronRight } from 'lucide-react';
+import { Boxes } from 'lucide-react';
+import { SectionHead } from './ui/SectionHead';
+import { Reveal } from './ui/Reveal';
 
-interface LayerInfo {
+interface Layer {
   id: string;
+  code: string;
   name: string;
-  category: string;
+  sub: string;
   badge: string;
-  color: string;
-  description: string;
+  detail: string;
+  facts: { k: string; v: string }[];
   techs: string[];
-  metrics: { label: string; value: string }[];
 }
 
-const layers: LayerInfo[] = [
+const layers: Layer[] = [
   {
-    id: 'layer-4',
-    name: '应用框架与模型输入层',
-    category: 'Layer 04 · Input & Definition',
-    badge: 'PyTorch / HuggingFace',
-    color: 'var(--tag-purple)',
-    description: '原生无缝对接 PyTorch 2.x、HuggingFace Transformers、TensorFlow 与 JAX 计算图，保留原始计算拓扑与高阶张量元数据。',
-    techs: ['PyTorch 2.x nn.Module', 'HuggingFace SafeTensors', 'JAX FX Graph', 'TensorFlow SavedModel'],
-    metrics: [
-      { label: '支持算子覆盖', value: '99.4%' },
-      { label: '导入解析耗时', value: '< 12ms' }
-    ]
+    id: 'l04',
+    code: 'L04',
+    name: '应用与语言绑定',
+    sub: 'LiteRT-LM · LiteRT.js · CompiledModel',
+    badge: '5 种语言',
+    detail:
+      '上层只关心输入输出。Python、C++、Kotlin、Swift 与 JavaScript 共享同一套 CompiledModel 语义，LiteRT-LM 在其上补齐对话、视觉与工具调用的编排。',
+    facts: [
+      { k: '运行时', v: 'v2.5.0' },
+      { k: 'LM 版本', v: '0.21.0' }
+    ],
+    techs: ['Python ai-edge-litert', 'Kotlin / Swift 原生绑定', 'LiteRT.js @litertjs/core', 'LiteRT-LM 多模态编排']
   },
   {
-    id: 'layer-3',
-    name: 'LiteRT 编译优化与图融合核心',
-    category: 'Layer 03 · Graph Optimization',
-    badge: 'CompiledModel Core',
-    color: 'var(--tag-blue)',
-    description: '执行算子融合（Conv+BatchNorm+ReLU）、常量折叠、权重量化（INT4-AWQ / PTQ）与跨芯片调度路径全局寻优。',
-    techs: ['CompiledModel 统一编译', 'AI-Edge Quantizer', '算子自动融合引擎', 'INT4-AWQ 压缩'],
-    metrics: [
-      { label: '图节点缩减比', value: '42.6%' },
-      { label: '内存带宽优化', value: '3.4x' }
-    ]
+    id: 'l03',
+    code: 'L03',
+    name: '编译与量化',
+    sub: 'Converter · Quantizer · AOT',
+    badge: '4 种 recipe',
+    detail:
+      '把 PyTorch 与 Hugging Face 权重转成 .tflite 或 .litertlm，再按 recipe 压缩精度。需要固定启动延迟时，提前把子图编译成 NPU 可执行产物。',
+    facts: [
+      { k: '量化 recipe', v: '4 档' },
+      { k: 'AOT 目标', v: 'sm8750 / sm8650' }
+    ],
+    techs: ['LiteRT Torch 导出', 'AI-Edge Quantizer', '静态 W8A8 校准', 'NPU AOT 编译']
   },
   {
-    id: 'layer-2',
-    name: '统一异构硬件加速 HAL 层',
-    category: 'Layer 02 · Hardware Abstraction',
-    badge: 'Unified HAL & Zero-Copy',
-    color: 'var(--tag-emerald)',
-    description: '一套高抽象度 C/C++ 驱动桥接规范，支持硬件共享图形缓冲区（GraphicBuffer）跨芯片零拷贝直接调度。',
-    techs: ['Zero-Copy Memory Interop', '异步非阻塞流调度', '统一 NPU 加速标准', 'ML Drift GPU 管道'],
-    metrics: [
-      { label: '零拷贝传输开销', value: '0.00 ms' },
-      { label: '并发流水线吞吐', value: '+380%' }
-    ]
+    id: 'l02',
+    code: 'L02',
+    name: '运行时与调度',
+    sub: 'CompiledModel · ML Drift · XNNPack',
+    badge: 'NPU / GPU / CPU',
+    detail:
+      '编译产物在这一层被派发到具体加速器。加速器按 NPU、GPU、CPU 顺序探测，不可用时自动回退；异步执行与共享缓冲区把调度开销压到最低。',
+    facts: [
+      { k: '加速器', v: 'CPU · GPU · NPU' },
+      { k: '调度', v: '异步 + 零拷贝' }
+    ],
+    techs: ['自动加速器选择', 'ML Drift GPU', 'XNNPack CPU', '厂商 dispatch 插件']
   },
   {
-    id: 'layer-1',
-    name: '物理硅基芯片加速硬件',
-    category: 'Layer 01 · Physical Silicon',
-    badge: 'Native Silicon Acceleration',
-    color: 'var(--tag-cyan)',
-    description: '直达各大芯片原厂底层微架构与专用神经计算单元，发挥端侧极致能效比与毫瓦级功耗。',
-    techs: ['Qualcomm Hexagon NPU', 'MediaTek Neuron APU', 'Apple Neural Engine (ANE)', 'Intel NPU / WebGPU'],
-    metrics: [
-      { label: '峰值 NPU 算力', value: '45 TOPS' },
-      { label: '端侧大模型能效比', value: '1.2 W' }
-    ]
+    id: 'l01',
+    code: 'L01',
+    name: '硅片与厂商后端',
+    sub: 'Qualcomm · MediaTek · Intel · Apple',
+    badge: '9 家厂商',
+    detail:
+      '驱动差异留在这一层。Qualcomm、MediaTek、Google Tensor、Intel、Samsung、Broadcom、Arm、NVIDIA 与 Apple 各自维护后端，上层 API 保持一致。',
+    facts: [
+      { k: 'NPU 后端', v: '9 家' },
+      { k: '覆盖平台', v: 'Android · iOS · 桌面 · Web' }
+    ],
+    techs: ['QNN / Neuron / ENN', 'OpenVINO NPU', 'Vulkan ML', 'Core AI · Metal']
   }
 ];
 
 export const ExplodedStack: React.FC = () => {
-  const [selectedLayerId, setSelectedLayerId] = useState<string>('layer-3');
-  const [isExploded, setIsExploded] = useState<boolean>(true);
-
-  const selectedLayer = layers.find((l) => l.id === selectedLayerId) || layers[1];
+  const [activeId, setActiveId] = useState('l02');
+  const active = layers.find((layer) => layer.id === activeId) ?? layers[2];
 
   return (
-    <section id="architecture" className="exploded-stack-section" aria-label="3D分层架构透视">
+    <section id="stack" className="sec" aria-labelledby="stack-title">
       <div className="container">
-        <div className="section-header-block">
-          <div className="section-tag">
-            <Box size={14} style={{ marginRight: 4 }} />
-            空间动力学架构透视
-          </div>
-          <h2 className="section-title">
-            从模型框架到物理芯片的<br />
-            <span className="text-gradient-aurora">四层立体执行引擎</span>
-          </h2>
-          <p className="section-description">
-            LiteRT 构建了贯通应用层、编译器、硬件抽象层与物理硅基单元的垂直一体化架构。
-          </p>
-        </div>
+        <Reveal>
+          <SectionHead
+            index="02"
+            eyebrow="分层架构"
+            title={
+              <span id="stack-title">
+                四层执行栈，
+                <span className="alt">每一层都独立可替换</span>
+              </span>
+            }
+            lead="从权重文件到硅片，路径被切成四段。任何一段换实现，其余三段都不必改。"
+          />
+        </Reveal>
 
-        <div className="exploded-main-grid">
-          {/* Left: 3D Isometric Visual Stack */}
-          <div className="isometric-stack-viewport">
-            <div className="stack-actions-bar">
-              <button
-                className={`btn-explode-toggle ${isExploded ? 'active' : ''}`}
-                onClick={() => setIsExploded(!isExploded)}
-                aria-label="切换 3D 分层展开透视"
-              >
-                <Sparkles size={14} />
-                <span>{isExploded ? '合拢架构透视' : '展开 3D 分层透视'}</span>
-              </button>
-            </div>
-
-            <div className={`isometric-layers-container ${isExploded ? 'exploded' : 'collapsed'}`}>
-              {layers.map((layer, index) => {
-                const isActive = selectedLayerId === layer.id;
-                return (
-                  <div
-                    key={layer.id}
-                    className={`iso-layer-card ${isActive ? 'active' : ''}`}
-                    style={{
-                      '--layer-offset': `${index * (isExploded ? 68 : 22)}px`,
-                      '--layer-color': layer.color
-                    } as React.CSSProperties}
-                    onClick={() => setSelectedLayerId(layer.id)}
-                  >
-                    <div className="iso-layer-header">
-                      <div className="iso-layer-indicator" style={{ backgroundColor: layer.color }}></div>
-                      <span className="iso-layer-tag">{layer.category}</span>
-                      <span className="iso-layer-badge">{layer.badge}</span>
-                    </div>
-                    <div className="iso-layer-title">{layer.name}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Right: Layer Deep-Dive Inspector */}
-          <div className="layer-inspector-card">
-            <div className="inspector-head">
-              <div>
-                <span className="inspector-category" style={{ color: selectedLayer.color }}>
-                  {selectedLayer.category}
-                </span>
-                <h3 className="inspector-title">{selectedLayer.name}</h3>
-              </div>
-              <span className="inspector-badge">{selectedLayer.badge}</span>
-            </div>
-
-            <p className="inspector-desc">{selectedLayer.description}</p>
-
-            <div className="inspector-metrics-grid">
-              {selectedLayer.metrics.map((m, idx) => (
-                <div key={idx} className="inspector-metric-box">
-                  <div className="inspector-metric-label">{m.label}</div>
-                  <div className="inspector-metric-value" style={{ color: selectedLayer.color }}>
-                    {m.value}
-                  </div>
-                </div>
+        <Reveal delay={60}>
+          <div className="stack">
+            <div className="stack__layers" role="tablist" aria-label="执行栈分层" aria-orientation="vertical">
+              {layers.map((layer) => (
+                <button
+                  key={layer.id}
+                  type="button"
+                  role="tab"
+                  data-id={layer.id}
+                  aria-selected={layer.id === activeId}
+                  className="layer"
+                  data-active={layer.id === activeId}
+                  onClick={() => setActiveId(layer.id)}
+                >
+                  <span className="layer__row">
+                    <span className="layer__code">{layer.code}</span>
+                    <span className="layer__name">{layer.name}</span>
+                    <span className="layer__badge">{layer.badge}</span>
+                  </span>
+                  <span className="layer__sub">{layer.sub}</span>
+                </button>
               ))}
             </div>
 
-            <div className="inspector-tech-stack">
-              <div className="inspector-tech-title">核心技术特性与规范：</div>
-              <div className="inspector-tech-pills">
-                {selectedLayer.techs.map((t, idx) => (
-                  <div key={idx} className="inspector-tech-pill">
-                    <ChevronRight size={13} style={{ color: selectedLayer.color }} />
-                    <span>{t}</span>
+            <div className="panel panel--ticks stack__detail" role="tabpanel">
+              <div className="stack__detail-head">
+                <span className="stack__detail-title">{active.name}</span>
+                <span className="stack__detail-code">{active.code}</span>
+              </div>
+              <p className="stack__detail-text">{active.detail}</p>
+              <div className="stack__facts">
+                {active.facts.map((fact) => (
+                  <div key={fact.k} className="fact">
+                    <div className="fact__k">{fact.k}</div>
+                    <div className="fact__v">{fact.v}</div>
                   </div>
                 ))}
               </div>
+              <div className="stack__tech">
+                {active.techs.map((tech) => (
+                  <span key={tech} className="chip">
+                    {tech}
+                  </span>
+                ))}
+              </div>
+              <div style={{ marginTop: 18 }} className="stack__detail-sub">
+                <Boxes size={12} />
+                {active.sub}
+              </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -1,99 +1,94 @@
 import React, { useState } from 'react';
-import { Copy, Check, GitBranch, ArrowRight } from 'lucide-react';
-import { archNodes } from '../data/portalData';
-import { useToast } from '../context/ToastContext';
+import { GitBranch } from 'lucide-react';
+import { pipelineSteps } from '../data/portal';
+import { SectionHead } from './ui/SectionHead';
+import { Reveal } from './ui/Reveal';
+import { CodeBlock } from './ui/CodeBlock';
+import { useTablist } from '../lib/useTablist';
 
 export const Pipeline: React.FC = () => {
-  const [activeStepId, setActiveStepId] = useState<string>('node1');
-  const [copied, setCopied] = useState(false);
-  const { showToast } = useToast();
-
-  const currentStep = archNodes[activeStepId];
-  const stepsList = Object.values(archNodes);
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(currentStep.rawCode).then(() => {
-      setCopied(true);
-      showToast('代码已成功复制到剪贴板');
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
+  const [activeId, setActiveId] = useState(pipelineSteps[0].id);
+  const step = pipelineSteps.find((item) => item.id === activeId) ?? pipelineSteps[0];
+  const { ref, onKeyDown } = useTablist<string>(setActiveId);
 
   return (
-    <section id="pipeline" aria-label="全链路架构流水线">
+    <section id="pipeline" className="sec" aria-labelledby="pipeline-title">
       <div className="container">
-        <div className="section-header-block">
-          <div className="section-tag">
-            <GitBranch size={14} style={{ marginRight: 4 }} />
-            端到端流水线
-          </div>
-          <h2 className="section-title">全链路模型转换与异构执行流水线</h2>
-          <p className="section-description">
-            点击流水线各阶段节点，直观探索 LiteRT 如何将主流深度学习模型转化并调度至端侧芯片。
-          </p>
-        </div>
+        <Reveal>
+          <SectionHead
+            index="03"
+            eyebrow="端到端流水线"
+            title={
+              <span id="pipeline-title">
+                五条命令，
+                <span className="alt">从权重文件到设备上的毫秒级响应</span>
+              </span>
+            }
+            lead="每一段都有对应的 CLI 子命令，产物落在磁盘上，可以单独复现、单独替换。"
+          />
+        </Reveal>
 
-        <div className="pipeline-canvas-box">
-          {/* Circuit Stepper Track */}
-          <div className="pipeline-stepper-track" role="tablist" aria-label="流水线步骤选择">
-            {stepsList.map((step, idx) => (
-              <React.Fragment key={step.id}>
+        <Reveal delay={60}>
+          <div className="pipeline">
+            <div
+              className="pipeline__rail"
+              role="tablist"
+              aria-label="流水线阶段"
+              ref={ref}
+              onKeyDown={onKeyDown}
+            >
+              {pipelineSteps.map((item) => (
                 <button
+                  key={item.id}
+                  type="button"
                   role="tab"
-                  aria-selected={activeStepId === step.id}
-                  className={`step-node-button ${activeStepId === step.id ? 'active' : ''}`}
-                  onClick={() => setActiveStepId(step.id)}
+                  data-id={item.id}
+                  aria-selected={item.id === activeId}
+                  className="step"
+                  data-active={item.id === activeId}
+                  onClick={() => setActiveId(item.id)}
                 >
-                  <div className="step-number-tag">{step.stepNum}</div>
-                  <div className="step-name-title">{step.title}</div>
-                  <div className="step-desc-sub">{step.sub}</div>
+                  <span className="step__num">{item.index}</span>
+                  <span className="step__title">{item.title}</span>
+                  <span className="step__sub">{item.sub}</span>
                 </button>
-                {idx < stepsList.length - 1 && (
-                  <div className="topo-arrow" style={{ display: 'flex', alignItems: 'center', opacity: 0.5 }}>
-                    <ArrowRight size={16} />
-                  </div>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <div className="pipeline-detail-viewport">
-            <div className="pipeline-info-col">
-              <h4>{currentStep.detailTitle}</h4>
-              <p>{currentStep.desc}</p>
-              <div className="pipeline-chips-wrap">
-                {currentStep.chips.map((chip, idx) => (
-                  <span key={idx} className="p-chip-blue">
-                    {chip}
+            <div className="pipeline__body">
+              <div className="pipeline__info">
+                <h3>
+                  <span className="mono" style={{ color: 'var(--accent)', marginRight: 8 }}>
+                    {step.index}
                   </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="code-editor-card">
-              <div className="code-editor-head">
-                <div className="traffic-dots">
-                  <div className="traffic-dot dot-1"></div>
-                  <div className="traffic-dot dot-2"></div>
-                  <div className="traffic-dot dot-3"></div>
+                  {step.title}
+                </h3>
+                <p>{step.detail}</p>
+                <div className="pipeline__chips">
+                  {step.chips.map((chip) => (
+                    <span key={chip} className="chip">
+                      {chip}
+                    </span>
+                  ))}
                 </div>
-                <span className="editor-filename">{currentStep.filename}</span>
-                <button
-                  className="btn-code-copy-flat"
-                  onClick={handleCopy}
-                  aria-label="复制代码"
-                  title="复制代码"
-                >
-                  {copied ? <Check size={12} strokeWidth={2.5} color="var(--accent-emerald)" /> : <Copy size={12} />}
-                  <span>{copied ? '已复制' : '复制代码'}</span>
-                </button>
+                <p className="pipeline__note">{step.note}</p>
+                <div className="pipeline__chips">
+                  <span className="chip" style={{ borderColor: 'var(--accent-line)', color: 'var(--accent)' }}>
+                    <GitBranch size={11} />
+                    {step.sub}
+                  </span>
+                </div>
               </div>
-              <pre className="editor-pre" tabIndex={0} aria-label="流水线示例代码">
-                <code dangerouslySetInnerHTML={{ __html: currentStep.codeHtml }} />
-              </pre>
+
+              <CodeBlock
+                filename={step.filename}
+                code={step.code}
+                lang="shell"
+                maxHeight={360}
+              />
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

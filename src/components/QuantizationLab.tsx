@@ -1,231 +1,150 @@
-import React, { useState } from 'react';
-import { Sliders, Check, Copy, Zap, HardDrive, Gauge, ShieldAlert } from 'lucide-react';
-import { useToast } from '../context/ToastContext';
+import React, { useMemo, useState } from 'react';
+import { Info } from 'lucide-react';
+import { recipes } from '../data/portal';
+import { SectionHead } from './ui/SectionHead';
+import { Reveal } from './ui/Reveal';
+import { CodeBlock } from './ui/CodeBlock';
+import { useTablist } from '../lib/useTablist';
 
-interface QuantPreset {
-  id: string;
-  name: string;
-  badge: string;
-  memory: string;
-  memPercent: number;
-  latency: string;
-  speedup: string;
-  pplLoss: string;
-  bins: number;
-  codeSnippet: string;
-}
+const BARS = 40;
+const CENTER = (BARS - 1) / 2;
+const SIGMA = 6.4;
 
-const presets: Record<string, QuantPreset> = {
-  fp32: {
-    id: 'fp32',
-    name: 'FP32 全精度浮点',
-    badge: 'Original Uncompressed',
-    memory: '7.60 GB',
-    memPercent: 100,
-    latency: '380 ms',
-    speedup: '1.0x (基准)',
-    pplLoss: '0.00% (原始)',
-    bins: 48,
-    codeSnippet: 'litert convert --model gemma-2b --precision fp32'
-  },
-  fp16: {
-    id: 'fp16',
-    name: 'FP16 半精度浮点',
-    badge: 'Half Precision',
-    memory: '3.80 GB',
-    memPercent: 50,
-    latency: '112 ms',
-    speedup: '3.4x 加速',
-    pplLoss: '+0.01% (无损)',
-    bins: 32,
-    codeSnippet: 'litert convert --model gemma-2b --precision fp16 --backend gpu'
-  },
-  int8: {
-    id: 'int8',
-    name: 'INT8 全整型 PTQ',
-    badge: 'Post-Training Quant',
-    memory: '1.90 GB',
-    memPercent: 25,
-    latency: '42.8 ms',
-    speedup: '8.8x 加速',
-    pplLoss: '+0.12% (高保真)',
-    bins: 16,
-    codeSnippet: 'litert quantize --model gemma-2b --scheme int8-ptq --calibration-data ./calib.tfrecord'
-  },
-  int4: {
-    id: 'int4',
-    name: 'INT4-AWQ + INT8 KV-Cache',
-    badge: 'LiteRT 旗舰极速量化',
-    memory: '480 MB',
-    memPercent: 6.3,
-    latency: '24.2 ms',
-    speedup: '15.7x 极限加速',
-    pplLoss: '+0.35% (极微小)',
-    bins: 8,
-    codeSnippet: 'litert quantize --model gemma-2b --scheme int4-awq --kv-cache int8 --target qnn-npu'
-  }
+const buildBars = (levels: number) => {
+  const step = BARS / levels;
+  return Array.from({ length: BARS }, (_, index) => {
+    const quantized = Math.floor(index / step) * step;
+    const distance = Math.abs(quantized - CENTER);
+    const height = Math.exp(-(distance * distance) / (2 * SIGMA * SIGMA));
+    return {
+      height: Math.max(6, height * 100),
+      dim: Math.abs(index - CENTER) > CENTER * 0.78
+    };
+  });
 };
 
 export const QuantizationLab: React.FC = () => {
-  const [selectedKey, setSelectedKey] = useState<string>('int4');
-  const [copied, setCopied] = useState(false);
-  const { showToast } = useToast();
+  const [activeId, setActiveId] = useState('w8');
+  const recipe = recipes.find((item) => item.id === activeId) ?? recipes[2];
+  const { ref, onKeyDown } = useTablist<string>(setActiveId);
 
-  const current = presets[selectedKey];
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(current.codeSnippet).then(() => {
-      setCopied(true);
-      showToast('量化指令已成功复制到剪贴板');
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
+  const bars = useMemo(() => buildBars(recipe.levels), [recipe.levels]);
+  const saved = Math.round(100 - recipe.sizePct);
 
   return (
-    <section id="quantization" className="quant-lab-section" aria-label="模型量化实验室">
+    <section id="quantize" className="sec" aria-labelledby="quant-title">
       <div className="container">
-        <div className="section-header-block">
-          <div className="section-tag">
-            <Sliders size={14} style={{ marginRight: 4 }} />
-            实时量化实验室
-          </div>
-          <h2 className="section-title">
-            端侧模型极限压缩与<br />
-            <span className="text-gradient-aurora">权重矩阵离散化推演</span>
-          </h2>
-          <p className="section-description">
-            拖拽或选择量化精度策略，实时探索 LiteRT 如何在损失几乎为零的前提下将大模型压缩 93.7%。
-          </p>
-        </div>
+        <Reveal>
+          <SectionHead
+            index="04"
+            eyebrow="量化实验台"
+            title={
+              <span id="quant-title">
+                换一个 recipe，
+                <span className="alt">体积、延迟和精度各自让一步</span>
+              </span>
+            }
+            lead="以 2.60 GB 的 FP32 权重为基线，对比四档量化配方。数值是参考量级，真实收益取决于模型结构、设备与 NPU 后端。"
+          />
+        </Reveal>
 
-        <div className="quant-lab-card">
-          {/* Preset Buttons */}
-          <div className="quant-presets-bar" role="tablist" aria-label="量化策略选择">
-            {Object.values(presets).map((p) => (
-              <button
-                key={p.id}
-                role="tab"
-                aria-selected={selectedKey === p.id}
-                className={`quant-preset-btn ${selectedKey === p.id ? 'active' : ''}`}
-                onClick={() => setSelectedKey(p.id)}
+        <Reveal delay={60}>
+          <div className="lab">
+            <div>
+              <div
+                className="recipes"
+                role="tablist"
+                aria-label="量化配方"
+                aria-orientation="vertical"
+                ref={ref}
+                onKeyDown={onKeyDown}
               >
-                <div className="preset-btn-title">{p.name}</div>
-                <div className="preset-btn-sub">{p.badge}</div>
-              </button>
-            ))}
-          </div>
-
-          <div className="quant-dashboard-grid">
-            {/* Left: Dynamic Metrics & Histogram */}
-            <div className="quant-visual-col">
-              <div className="quant-stats-triad">
-                <div className="quant-stat-box">
-                  <div className="stat-box-label">
-                    <HardDrive size={13} style={{ marginRight: 4, color: 'var(--accent-blue)' }} />
-                    模型体积 (RAM)
-                  </div>
-                  <div className="stat-box-val">{current.memory}</div>
-                  <div className="stat-box-sub" style={{ color: 'var(--accent-emerald)' }}>
-                    节省 {100 - current.memPercent}% 内存
-                  </div>
-                </div>
-
-                <div className="quant-stat-box">
-                  <div className="stat-box-label">
-                    <Zap size={13} style={{ marginRight: 4, color: 'var(--accent-emerald)' }} />
-                    NPU 单 Token 延迟
-                  </div>
-                  <div className="stat-box-val" style={{ color: 'var(--tag-emerald)' }}>
-                    {current.latency}
-                  </div>
-                  <div className="stat-box-sub" style={{ color: 'var(--tag-emerald)' }}>
-                    {current.speedup}
-                  </div>
-                </div>
-
-                <div className="quant-stat-box">
-                  <div className="stat-box-label">
-                    <Gauge size={13} style={{ marginRight: 4, color: 'var(--tag-purple)' }} />
-                    困惑度损失 (PPL)
-                  </div>
-                  <div className="stat-box-val" style={{ color: 'var(--tag-purple)' }}>
-                    {current.pplLoss}
-                  </div>
-                  <div className="stat-box-sub" style={{ color: 'var(--text-tertiary)' }}>
-                    MMLU 准确率 98.6%
-                  </div>
-                </div>
+                {recipes.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    data-id={item.id}
+                    aria-selected={item.id === activeId}
+                    className="recipe"
+                    data-active={item.id === activeId}
+                    onClick={() => setActiveId(item.id)}
+                  >
+                    <span className="recipe__dot" aria-hidden="true" />
+                    <span>
+                      <span className="recipe__name">{item.name}</span>
+                      <span className="recipe__id">{item.recipe}</span>
+                    </span>
+                    <span className="recipe__size">{item.size}</span>
+                  </button>
+                ))}
               </div>
 
-              {/* Dynamic SVG Histogram of Weights */}
-              <div className="histogram-wrapper">
-                <div className="histogram-header">
-                  <span>权重矩阵离散化直方图 (Weight Quantization Histogram)</span>
-                  <span className="bin-count-tag">{current.bins} 量化簇区间 (Quantized Bins)</span>
+              <div className="dist">
+                <div className="dist__head">
+                  <b>权重分布与量化台阶</b>
+                  <span>{recipe.levels >= BARS ? '连续取值' : `${recipe.levels} 档台阶`}</span>
                 </div>
-
-                <div className="histogram-bars-container">
-                  {Array.from({ length: 32 }).map((_, idx) => {
-                    const center = 16;
-                    const distFromCenter = Math.abs(idx - center);
-                    const gaussianBase = Math.exp(-(distFromCenter * distFromCenter) / 36);
-
-                    // If quantized to fewer bins, cluster the heights into stepped discrete levels
-                    const quantStep = Math.max(1, Math.floor(32 / current.bins));
-                    const quantIdx = Math.floor(idx / quantStep) * quantStep;
-                    const quantDist = Math.abs(quantIdx - center);
-                    const barHeight = Math.max(12, Math.exp(-(quantDist * quantDist) / 36) * 90);
-
-                    return (
-                      <div
-                        key={idx}
-                        className="histo-bar-col"
-                        style={{ height: `${barHeight}%` }}
-                        title={`权重区间 ${idx}: 密度 ${(barHeight * 10).toFixed(0)}`}
-                      ></div>
-                    );
-                  })}
+                <div className="dist__plot" role="img" aria-label={`${recipe.name} 权重分布示意`}>
+                  {bars.map((bar, index) => (
+                    <span
+                      key={index}
+                      className="dist__bar"
+                      data-dim={bar.dim}
+                      style={{ height: `${bar.height}%` }}
+                    />
+                  ))}
+                </div>
+                <div className="dist__scale">
+                  <span>-3σ</span>
+                  <span>0</span>
+                  <span>+3σ</span>
                 </div>
               </div>
             </div>
 
-            {/* Right: Code Generation */}
-            <div className="quant-code-col">
-              <div className="code-editor-card">
-                <div className="code-editor-head">
-                  <div className="traffic-dots">
-                    <div className="traffic-dot dot-1"></div>
-                    <div className="traffic-dot dot-2"></div>
-                    <div className="traffic-dot dot-3"></div>
+            <div className="lab__right">
+              <div className="stats">
+                <div className="stat">
+                  <div className="stat__k">权重体积</div>
+                  <div className="stat__v">{recipe.size}</div>
+                  <div className="stat__sub" data-tone="cool">
+                    相比基线节省 {saved}%
                   </div>
-                  <span className="editor-filename">quantize_recipe.sh</span>
-                  <button
-                    className="btn-code-copy-flat"
-                    onClick={handleCopy}
-                    aria-label="复制代码"
-                    title="复制代码"
-                  >
-                    {copied ? <Check size={12} strokeWidth={2.5} color="var(--accent-emerald)" /> : <Copy size={12} />}
-                    <span>{copied ? '已复制' : '复制命令'}</span>
-                  </button>
                 </div>
-                <pre className="editor-pre" tabIndex={0} aria-label="量化指令代码">
-                  <code className="str"># 1. 执行 LiteRT 自动化量化配方{'\n'}</code>
-                  <code>{current.codeSnippet}{'\n\n'}</code>
-                  <code className="cmt"># 2. 导出编译后的 CompiledModel 权重包{'\n'}</code>
-                  <code className="fn">litert export</code> <code>--output gemma-2b-optimized.litertlm</code>
-                </pre>
+                <div className="stat">
+                  <div className="stat__k">相对延迟</div>
+                  <div className="stat__v">{recipe.latency}</div>
+                  <div className="stat__sub">以 FP32 为 1.00</div>
+                </div>
+                <div className="stat">
+                  <div className="stat__k">质量保留</div>
+                  <div className="stat__v">{recipe.quality}</div>
+                  <div className="stat__sub" data-tone="accent">
+                    参考量级
+                  </div>
+                </div>
+                <div className="stat">
+                  <div className="stat__k">校准依赖</div>
+                  <div className="stat__v" style={{ fontSize: '0.95rem' }}>
+                    {recipe.calibration}
+                  </div>
+                  <div className="stat__sub">激活量化方式</div>
+                </div>
               </div>
 
-              <div className="quant-tips-box">
-                <ShieldAlert size={16} color="var(--tag-blue)" style={{ flexShrink: 0, marginTop: 2 }} />
+              <CodeBlock filename="quantize.sh" code={recipe.command} lang="shell" maxHeight={236} />
+
+              <div className="lab__note">
+                <Info size={15} />
                 <span>
-                  <strong>LiteRT-AWQ 架构：</strong>针对激活敏感的权重通道进行自适应保护（Activation-aware Weight Quantization），在将 Gemma / Llama 模型压缩至 4-bit 的同时，保留 99.6% 的指令遵循能力。
+                  <strong>{recipe.name}：</strong>
+                  {recipe.detail}
                 </span>
               </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

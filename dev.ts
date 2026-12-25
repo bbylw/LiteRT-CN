@@ -4,7 +4,8 @@ import { join } from 'path';
 const PORT = Number(process.env.PORT) || 3000;
 
 // Set of connected SSE clients for live reload
-const clients = new Set<ReadableStreamDirectController>();
+const clients = new Set<ReadableStreamDefaultController<Uint8Array>>();
+const encoder = new TextEncoder();
 
 // Watch files in src and root for changes
 let reloadTimeout: Timer | null = null;
@@ -14,7 +15,7 @@ const notifyClients = () => {
     console.log('🔄 File changed, reloading browser...');
     for (const controller of clients) {
       try {
-        controller.write('data: reload\n\n');
+        controller.enqueue(encoder.encode('data: reload\n\n'));
       } catch {
         clients.delete(controller);
       }
@@ -40,24 +41,23 @@ Bun.serve({
 
     // 1. Live reload SSE stream
     if (url.pathname === '/__dev_sse__') {
-      return new Response(
-        new ReadableStream({
-          type: 'direct',
-          pull(controller) {
-            clients.add(controller);
-          },
-          cancel(controller) {
-            clients.delete(controller as unknown as ReadableStreamDirectController);
-          }
-        }),
-        {
-          headers: {
-            'Content-Type': 'text/event-stream',
-            'Cache-Control': 'no-cache',
-            Connection: 'keep-alive'
-          }
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          clients.add(controller);
+          controller.enqueue(encoder.encode(': connected\n\n'));
+        },
+        cancel(controller) {
+          clients.delete(controller);
         }
-      );
+      });
+
+      return new Response(stream, {
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive'
+        }
+      });
     }
 
     // 2. Dynamic Bundle on-the-fly via Bun.build
