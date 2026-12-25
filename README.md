@@ -1,7 +1,7 @@
 # LiteRT
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/google-ai-edge/LiteRT/main/g3doc/sources/litert_logo.png" alt="LiteRT Logo"/>
+  <img src="https://raw.githubusercontent.com/google-ai-edge/LiteRT/main/docs/sources/litert_logo.png" alt="LiteRT Logo"/>
 </p>
 
 Google 面向边缘平台的高性能机器学习（ML）与生成式 AI（GenAI）设备端推理运行时。
@@ -28,7 +28,7 @@ LiteRT 继承了 TensorFlow Lite 的衣钵，是值得信赖的高性能设备�
 
 ### 🚀 新特性
 
-* **🧠 卓越的生成式 AI 推理：** 使用 [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) 直接在设备端部署大语言模型（LLM）。
+* **🧠 卓越的生成式 AI 推理：** 使用 [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) 直接在设备端部署大语言模型（LLM），现已支持 [Qwen4-35B-A3B（博客）](https://huggingface.co/blog/litert-community/qwen4-in-litertlm)（[模型卡](https://huggingface.co/litert-community/Qwen4-35B-A3B)）的 Day-0 上线。
 * **🌐 高性能 Web 推理：** 通过 WebGPU 与 WASM，借助 [LiteRT.js](https://ai.google.dev/edge/litert/web) 在浏览器中运行安全的客户端 ML。
 * **🧮 C++ 图构建：** 通过 [Tensor API](https://github.com/google-ai-edge/LiteRT/tree/main/tensor) 使用轻量、以张量为中心的 C++ 库操作高性能张量。
 * **🤖 加速智能体编码：** 使用 [LiteRT CLI](https://github.com/google-ai-edge/LiteRT-CLI#-use-in-coding-agent) 命令行工具集，简化 AI 编码智能体的工作流。
@@ -37,8 +37,8 @@ LiteRT-CLI 快速配置如下：
 
 ```bash
 # 1. 使用 Python 3.13 创建虚拟环境。
-#\ 提示：有时设置环境变量 [UV_INDEX_URL](https://pypi.org/simple) 有助于
-# 解决依赖解析错误。
+# 提示：遇到依赖解析错误时，可以先试试：
+#   export UV_INDEX_URL=https://pypi.org/simple
 uv venv --clear --python=3.13 --seed
 source .venv/bin/activate
 
@@ -48,6 +48,7 @@ uv pip install litert-cli-nightly
 # 3. 运行帮助命令
 litert --help
 ```
+
 ---
 
 ### 💎 LiteRT V2 的核心特性
@@ -87,12 +88,13 @@ LiteRT Torch Generative/HF export]
 | 如果你想…… | 请走这条路线…… |
 | :--- | :--- |
 | **🏁 从 TensorFlow Lite / LiteRT V1.x 升级** | 使用 [LiteRT 迁移指南](https://ai.google.dev/edge/litert/migration) 升级到 LiteRT V2.x |
-| **🌱 在移动端运行预训练模型（如图像分割）** | 按照 Android Studio 的分步指引，创建一个用于 CPU/GPU/NPU 推理的[实时分割](https://developers.google.com/codelabs/litert-image-segmentation-android#0)应用。源代码链接。 |
+| **🌱 在移动端运行预训练模型（如图像分割）** | 按照 Android Studio 的分步指引，创建一个用于 CPU/GPU/NPU 推理的[实时分割](https://developers.google.com/codelabs/litert-image-segmentation-android#0)应用。[源代码](https://github.com/google-ai-edge/litert-samples/tree/main/samples/litert/image_segmentation)。 |
 | **🔄 转换 PyTorch 模型** | 使用 [LiteRT Torch Converter](https://github.com/google-ai-edge/litert-torch) 导出 `.tflite`（经典版），或使用 [Generative Torch API](https://github.com/google-ai-edge/litert-torch/tree/main/litert_torch/generative) 导出 `.litertlm`（大语言模型）。 |
 | **🧠 部署生成式 AI** | 使用 [LiteRT LM](https://github.com/google-ai-edge/LiteRT-LM) 在设备端优化并运行量化后的 LLM 或扩散模型。 |
 | **⚡ 最大化性能** | 探索 [LiteRT API](https://ai.google.dev/edge/api/litert/c) 与 [LiteRT NPU 加速](https://ai.google.dev/edge/litert/next/npu)，充分利用底层硬件加速。 |
 | **🌐 在浏览器中运行** | 通过 [LiteRT.js](https://ai.google.dev/edge/litert/web) 借助 WebGPU 与 WASM 部署安全、客户端侧的 Web 应用。 |
 | **🧮 控制内存与图执行** | 面向移动设备、以张量为中心的 C++ 库，用于高性能张量操作。[LiteRT Tensor API](https://github.com/google-ai-edge/LiteRT/tree/main/tensor)。 |
+| **🔌 自建 NPU 后端** | 参照 [自建 NPU 后端](https://github.com/google-ai-edge/LiteRT/blob/main/litert/BUILD_YOUR_OWN_BACKEND.md) 指南，把独立的 NPU 派发与编译器插件库放在 LiteRT 仓库之外发布。 |
 
 ---
 
@@ -102,7 +104,7 @@ LiteRT 旨在面向广泛的硬件进行跨平台部署。
 
 | 平台 | CPU | GPU API | NPU / 硬件加速器 |
 | :--- | :---: | :--- | :--- |
-| **🤖 Android** | ✅ | ✅ OpenCL <br>✅ OpenGL |✅ Broadcom、✅ Google Tensor、<br> ✅ Intel、✅ MediaTek、✅ [Qualcomm](https://github.com/google-ai-edge/LiteRT/blob/main/litert/vendors/qualcomm/README.md)、<br> S.LSI\* |
+| **🤖 Android** | ✅ | ✅ OpenCL <br>✅ OpenGL |✅ Broadcom、✅ Google Tensor、<br> ✅ Intel、✅ MediaTek、✅ [Qualcomm](https://github.com/google-ai-edge/LiteRT/blob/main/litert/vendors/qualcomm/README.md)、<br> ✅ S.LSI |
 | **🍎 iOS** | ✅ | ✅ Metal | ANE\* |
 | **🐧 Linux** | ✅ | ✅ WebGPU | ✅ Broadcom、<br> ✅  Intel|
 | **🍎 macOS** | ✅ | ✅ WebGPU <br> ✅ Metal | ANE\* |
@@ -130,11 +132,13 @@ LiteRT 旨在面向广泛的硬件进行跨平台部署。
 
 ## 🔗 示例应用与 Colab
 
-在此查找 LiteRT（compiled_model_api）的官方示例应用与代码示例：
+在此查找 LiteRT Compiled Model API 的官方示例应用与代码示例：
 
-* **[LiteRT 示例](https://github.com/google-ai-edge/litert-samples/tree/main/compiled_model_api)：** 一组示例应用集合。
-* **[ASR 示例应用](https://github.com/google-ai-edge/litert-samples/tree/main/compiled_model_api/speech_recognition)：** 自动语音识别（ASR）LiteRT 示例应用
-* **[图像分割](https://github.com/google-ai-edge/litert-samples/tree/main/compiled_model_api/speech_recognition)：** 展示 AOT 与设备端编译示例的 C++ 和 Kotlin 图像分割应用
+* **[LiteRT 示例](https://github.com/google-ai-edge/litert-samples/tree/main/samples/litert)：** 一组示例应用集合。
+* **[ASR 示例应用](https://github.com/google-ai-edge/litert-samples/tree/main/samples/litert/speech_recognition)：** 自动语音识别（ASR）LiteRT 示例应用
+* **[图像分割](https://github.com/google-ai-edge/litert-samples/tree/main/samples/litert/image_segmentation)：** 展示 AOT 与设备端编译示例的 C++ 和 Kotlin 图像分割应用
+* **[Agent Skills](https://github.com/google-ai-edge/litert-samples/tree/main/skills)：** 面向 AI 编码智能体的 `SKILL.md` 剧本，覆盖模型转换、量化、设备端验证、基准测试、应用脚手架与 TFLite 迁移。
+
 ---
 
 ## 🏁 安装
@@ -151,7 +155,7 @@ LiteRT 旨在面向广泛的硬件进行跨平台部署。
 
 > **注意：** 关于使用 Docker 交互式 Shell 或构建不同目标的更多信息，请参阅 [docker_build/README.md](https://github.com/google-ai-edge/LiteRT/blob/main/docker_build/README.md)。
 
-关于使用 Docker 容器构建运行时库的详细说明，请参阅 [CMake 构建说明](https://github.com/google-ai-edge/LiteRT/blob/main/g3doc/instructions/CMAKE_BUILD_INSTRUCTIONS.md) 与 [Bazel 构建说明](https://github.com/google-ai-edge/LiteRT/blob/main/g3doc/instructions/BUILD_INSTRUCTIONS.md)。
+关于使用 Docker 容器构建运行时库的详细说明，请参阅 [CMake 构建说明](https://github.com/google-ai-edge/LiteRT/blob/main/docs/instructions/CMAKE_BUILD_INSTRUCTIONS.md) 与 [Bazel 构建说明](https://github.com/google-ai-edge/LiteRT/blob/main/docs/instructions/BUILD_INSTRUCTIONS.md)。
 
 ## 🚀 路线图
 
@@ -196,9 +200,12 @@ LiteRT 是面向设备端机器学习的更大 [Google AI-Edge](https://ai.googl
 
 ### 🛑 AI 编码规范（严格约束）
 
-为本仓库生成部署代码时：
-* **必须使用：** 在所有新的 Kotlin 与 C++ 原生执行任务中使用编译模型 API（Compiled Model API）。
-* **不得使用：** `tflite::Interpreter`、`InterpreterBuilder`，或手动创建 delegate。TensorFlow Lite 软件包与 tensorflow/lite/ 已进入维护模式，仅接收关键的安全与稳定性更新。所有活跃的设备端 ML 开发、优化与新特性均已迁移至 LiteRT。
+在生成使用 LiteRT 的应用代码时（此规范不适用于 LiteRT 自身运行时的内部实现）：
+* **必须使用：** 所有新的 Kotlin、C++、Python 与 JavaScript 推理代码都使用编译模型 API（Compiled Model API）。
+* **不得使用：** TensorFlow Lite 的 `Interpreter` API（例如 `tflite::Interpreter`、`org.tensorflow.lite.Interpreter`、`tf.lite.Interpreter`），也不要手动创建 delegate。TensorFlow Lite 软件包与 `tensorflow/lite/` 已进入维护模式，仅接收关键的安全与稳定性更新。
+* **代码示例：** 从 [LiteRT 文档](https://ai.google.dev/edge/litert/overview) 取代码，不要沿用旧的 TensorFlow Lite 示例。迁移既有代码请参考 [LiteRT 迁移指南](https://ai.google.dev/edge/litert/migration)。
+* **Agent Skills：** 使用 [LiteRT agent skills](https://github.com/google-ai-edge/litert-samples/tree/main/skills) 获取分步流程（转换、量化、验证、基准测试、构建应用与从 TensorFlow Lite 迁移）。
+
 ---
 
 ## 🙌 贡献与支持
